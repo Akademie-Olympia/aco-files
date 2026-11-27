@@ -1,0 +1,40 @@
+# Native app: built from source with cargo, following the Arch Rust package guidelines.
+pkgname=aco-arch-dotfiles-files
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='ACO Dateien: file manager with tabs, search, network shares and previews (Rust, GTK 4)'
+arch=('x86_64' 'aarch64')
+url='https://github.com/Akademie-Olympia/aco-files'
+license=('MIT')
+depends=('glibc' 'gcc-libs' 'glib2' 'gtk4' 'libadwaita' 'gdk-pixbuf2' 'gvfs' 'libarchive')
+makedepends=('cargo' 'git')
+optdepends=('gvfs-smb: Windows and Samba shares (smb://)'
+            'gvfs-nfs: NFS shares'
+            'gvfs-mtp: Android phones and media players'
+            'gvfs-afc: iPhone and iPad'
+            'gvfs-gphoto2: cameras'
+            'gvfs-dnssd: browse the local network'
+            'webp-pixbuf-loader: WebP previews'
+            'libheif: HEIC/AVIF previews')
+source=("aco-files::git+https://github.com/Akademie-Olympia/aco-files.git#branch=main")
+options=('!debug')
+sha256sums=('SKIP')
+
+prepare() {
+    cd aco-files
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd aco-files
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+    cargo build --frozen --release
+}
+
+package() {
+    cd aco-files
+    install -Dm755 target/release/aco-files "$pkgdir/usr/bin/aco-files"
+    install -Dm644 -t "$pkgdir/usr/share/applications" data/*.desktop
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
