@@ -29,6 +29,7 @@ impl PathBar {
             .hscrollbar_policy(gtk::PolicyType::External)
             .child(&buttons)
             .build();
+        scroller.hadjustment().connect_page_size_notify(scroll_to_current);
         let entry = gtk::Entry::builder()
             .hexpand(true)
             .placeholder_text("Ort, z. B. ~/Dokumente, /etc, smb://server/freigabe, sftp://host/")
@@ -37,7 +38,6 @@ impl PathBar {
         let root = gtk::Stack::builder()
             .hhomogeneous(false)
             .hexpand(true)
-            .transition_type(gtk::StackTransitionType::Crossfade)
             .build();
         root.add_named(&scroller, Some("buttons"));
         root.add_named(&entry, Some("entry"));
@@ -86,6 +86,12 @@ impl PathBar {
 
     fn show_buttons(&self) {
         self.root.set_visible_child_name("buttons");
+        // Measure the breadcrumb contents before revealing the current folder.
+        self.scroller.add_tick_callback(move |scroller, _| {
+            let adjustment = scroller.hadjustment();
+            glib::idle_add_local_once(move || scroll_to_current(&adjustment));
+            glib::ControlFlow::Break
+        });
     }
 
     /// Switch to the text field with the current location selected.
@@ -141,14 +147,12 @@ impl PathBar {
             button.connect_clicked(move |_| navigate(level.clone()));
             self.buttons.append(&button);
         }
-        // Keep the current folder in view when the path is long.
-        self.scroller.add_tick_callback(move |scroller, _| {
-            let adjustment = scroller.hadjustment();
-            glib::idle_add_local_once(move || adjustment.set_value(adjustment.upper()));
-            glib::ControlFlow::Break
-        });
         self.show_buttons();
     }
+}
+
+fn scroll_to_current(adjustment: &gtk::Adjustment) {
+    adjustment.set_value(adjustment.upper() - adjustment.page_size());
 }
 
 fn level_label(file: &gio::File, at_home: bool) -> String {
