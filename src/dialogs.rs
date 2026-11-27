@@ -71,7 +71,8 @@ pub fn ask_name(
         .or_else(|| initial.rfind('.').filter(|&i| i > 0))
         .unwrap_or(initial.len());
     let stem = initial[..stem].chars().count() as i32;
-    glib::idle_add_local_once(move || {
+    // After the dialog has focused (and fully selected) the entry itself.
+    glib::timeout_add_local_once(std::time::Duration::from_millis(150), move || {
         entry.grab_focus();
         entry.select_region(0, stem);
     });
@@ -268,9 +269,12 @@ pub fn properties(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>) {
     let dialog = adw::Dialog::builder()
         .title("Eigenschaften")
         .content_width(460)
+        .content_height(if files.len() == 1 { 620 } else { 260 })
         .build();
     let page = adw::PreferencesPage::new();
+    let top = adw::PreferencesGroup::new();
     let group = adw::PreferencesGroup::new();
+    page.add(&top);
     page.add(&group);
     let view = adw::ToolbarView::new();
     view.add_top_bar(&adw::HeaderBar::new());
@@ -286,7 +290,7 @@ pub fn properties(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>) {
 
     if files.len() == 1 {
         let file = files[0].clone();
-        let group = group.clone();
+        let (top, group) = (top.clone(), group.clone());
         let size_row = size_row.clone();
         glib::spawn_future_local(async move {
             let Ok(info) = file
@@ -302,11 +306,9 @@ pub fn properties(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>) {
             };
             let icon = gtk::Image::from_gicon(&item::icon(&info));
             icon.set_pixel_size(64);
-            icon.set_margin_bottom(12);
-            group.set_header_suffix(None::<&gtk::Widget>);
+            top.add(&icon);
             group.set_title(&item::name(&info));
             group.set_description(Some(&item::type_text(&info)));
-            group.add(&icon);
             group.add(&row(
                 "Ort",
                 &file.parent().map(|p| item::location_text(&p)).unwrap_or_default(),
@@ -380,6 +382,7 @@ pub fn properties(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>) {
 pub fn preferences(parent: &impl IsA<gtk::Widget>, settings: &Shared) {
     let config = settings.get();
     let dialog = adw::PreferencesDialog::new();
+    dialog.set_title("Einstellungen");
     let page = adw::PreferencesPage::builder()
         .title("Allgemein")
         .icon_name("preferences-system-symbolic")
