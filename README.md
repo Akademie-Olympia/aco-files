@@ -8,7 +8,8 @@ USB drives, phones and network shares (GVfs) behave the same. Nothing runs throu
 
 - **Views:** grid with previews and list with name, size, type and date; sort by name, size, type or date,
   folders first; four icon sizes (Ctrl+Plus/Minus). Large folders load piece by piece and update live.
-- **Navigation:** tabs, path bar with buttons or typed locations (Ctrl+L: `~/x`, `/etc`, `smb://…`, `sftp://…`),
+- **Navigation:** a dedicated address bar with back, forward, up and editable breadcrumbs; a **Neu** menu
+  for folders, files and tabs; typed locations (Ctrl+L: `~/x`, `/etc`, `smb://…`, `sftp://…`),
   back/forward/up (also mouse buttons), sidebar with places, bookmarks (shared with GTK file dialogs), drives
   with mount/eject and network.
 - **Search:** typing filters the folder at once; Ctrl+F searches all subfolders on a worker thread (breadth first,

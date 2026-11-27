@@ -24,13 +24,14 @@ use adw::prelude::*;
 use gtk::{gio, glib};
 
 const CSS: &str = "
-.aco-files .aco-grid > child { border-radius: 12px; margin: 2px; }
+.aco-files .aco-grid { padding: 8px; }
+.aco-files .aco-grid > child { margin: 2px; }
 .aco-files .grid-item { padding: 10px 6px 8px 6px; }
 .aco-files .pathbar button { padding: 2px 8px; min-height: 26px; }
-.aco-files .pathbar button.current { font-weight: bold; }
-.aco-files .statusbar { padding: 4px 14px; }
+.aco-files .pathbar button.current { font-weight: bold; color: @accent_color; }
+.aco-files .aco-address { padding: 0 4px; }
+.aco-files .aco-address > stack { min-width: 72px; }
 .aco-files .operations { padding: 6px 14px; }
-.aco-files .sidebar-heading { margin: 12px 12px 2px 14px; font-size: 0.85em; }
 .aco-files .sidebar-button { min-height: 22px; min-width: 22px; padding: 0; }
 ";
 

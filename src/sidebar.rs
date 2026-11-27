@@ -86,13 +86,13 @@ fn section(title: &str) -> gtk::Label {
     let label = gtk::Label::builder().label(title).xalign(0.0).build();
     label.add_css_class("heading");
     label.add_css_class("dim-label");
-    label.add_css_class("sidebar-heading");
+    label.add_css_class("aco-nav-heading");
     label
 }
 
 fn list() -> gtk::ListBox {
     let list = gtk::ListBox::new();
-    list.add_css_class("navigation-sidebar");
+    list.add_css_class("aco-navigation");
     list.set_selection_mode(gtk::SelectionMode::Single);
     list
 }
@@ -102,6 +102,7 @@ impl Sidebar {
         let (places, bookmarks, devices, network) = (list(), list(), list(), list());
         let (bookmarks_title, devices_title) = (section("Lesezeichen"), section("Laufwerke"));
         let content = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        content.append(&section("Orte"));
         content.append(&places);
         content.append(&bookmarks_title);
         content.append(&bookmarks);
@@ -110,6 +111,7 @@ impl Sidebar {
         content.append(&section("Netzwerk"));
         content.append(&network);
         let root = gtk::ScrolledWindow::builder()
+            .css_classes(["aco-rail"])
             .hscrollbar_policy(gtk::PolicyType::Never)
             .child(&content)
             .vexpand(true)

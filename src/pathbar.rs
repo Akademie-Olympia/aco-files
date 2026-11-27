@@ -27,7 +27,6 @@ impl PathBar {
         let scroller = gtk::ScrolledWindow::builder()
             .vscrollbar_policy(gtk::PolicyType::Never)
             .hscrollbar_policy(gtk::PolicyType::External)
-            .propagate_natural_width(true)
             .child(&buttons)
             .build();
         let entry = gtk::Entry::builder()
@@ -143,8 +142,11 @@ impl PathBar {
             self.buttons.append(&button);
         }
         // Keep the current folder in view when the path is long.
-        let adjustment = self.scroller.hadjustment();
-        glib::idle_add_local_once(move || adjustment.set_value(adjustment.upper()));
+        self.scroller.add_tick_callback(move |scroller, _| {
+            let adjustment = scroller.hadjustment();
+            glib::idle_add_local_once(move || adjustment.set_value(adjustment.upper()));
+            glib::ControlFlow::Break
+        });
         self.show_buttons();
     }
 }
