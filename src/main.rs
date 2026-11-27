@@ -35,6 +35,12 @@ const CSS: &str = "
 .aco-files .sidebar-button { min-height: 22px; min-width: 22px; padding: 0; }
 ";
 
+thread_local! {
+    /// System theme or the app's own style (Darstellung in the settings).
+    pub static APPEARANCE: std::cell::OnceCell<Rc<aco_common::appearance::Appearance>> =
+        const { std::cell::OnceCell::new() };
+}
+
 /// Command-line and "open" arguments: folders open as tabs; a file opens its
 /// folder with the file selected.
 fn split_arguments(files: &[gio::File]) -> (Vec<gio::File>, Option<(gio::File, String)>) {
@@ -57,6 +63,9 @@ fn main() -> glib::ExitCode {
     aco_common::run("org.aco.Files", true, move |app, files| {
         if !started.replace(true) {
             aco_common::style(CSS);
+            APPEARANCE.with(|a| {
+                a.get_or_init(|| aco_common::appearance::Appearance::init("aco-files"));
+            });
             let (app, settings) = (app.clone(), settings.clone());
             dbus::publish(move |request| handle(&app, &settings, request));
         }

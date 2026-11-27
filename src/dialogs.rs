@@ -457,6 +457,11 @@ pub fn preferences(parent: &impl IsA<gtk::Widget>, settings: &Shared) {
     network.add(&row("Verfügbare Protokolle", &names.join(", ")));
     page.add(&network);
     dialog.add(&page);
+    crate::APPEARANCE.with(|a| {
+        if let Some(appearance) = a.get() {
+            dialog.add(&appearance.page());
+        }
+    });
 
     let s = settings.clone();
     view.connect_selected_notify(move |row| {
