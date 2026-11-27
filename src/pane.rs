@@ -430,6 +430,10 @@ impl Pane {
 
     /// Network locations: ask for credentials (GVfs), then load again.
     fn mount_and_reload(self: &Rc<Self>) {
+        self.status.set_icon_name(Some("network-server-symbolic"));
+        self.status.set_title("Verbindung wird hergestellt …");
+        self.status.set_description(Some(&self.location().parse_name()));
+        self.stack.set_visible_child_name("status");
         let window = self.root.root().and_downcast::<gtk::Window>();
         let operation = gtk::MountOperation::new(window.as_ref());
         let weak = Rc::downgrade(self);
