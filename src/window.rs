@@ -325,10 +325,24 @@ impl Window {
             }
         });
         let weak = self.me.clone();
-        self.window.connect_close_request(move |_| {
-            if let Some(window) = weak.upgrade() {
-                WINDOWS.with_borrow_mut(|windows| windows.retain(|w| !Rc::ptr_eq(w, &window)));
+        self.window.connect_close_request(move |closing| {
+            let Some(window) = weak.upgrade() else {
+                return glib::Propagation::Proceed;
+            };
+            // A running copy or move finishes in the background: the window
+            // hides and closes once its operations are done (the hidden window
+            // keeps the app running).
+            if window.ops.is_busy() {
+                closing.set_visible(false);
+                let weak = window.me.clone();
+                window.ops.when_idle(move || {
+                    if let Some(window) = weak.upgrade() {
+                        window.window.close();
+                    }
+                });
+                return glib::Propagation::Stop;
             }
+            WINDOWS.with_borrow_mut(|windows| windows.retain(|w| !Rc::ptr_eq(w, &window)));
             glib::Propagation::Proceed
         });
     }

@@ -58,6 +58,7 @@ pub struct Ops {
     label: gtk::Label,
     running: RefCell<Vec<Running>>,
     polling: RefCell<Option<glib::SourceId>>,
+    idle: RefCell<Vec<Box<dyn FnOnce()>>>,
 }
 
 impl Ops {
@@ -89,6 +90,7 @@ impl Ops {
             label,
             running: RefCell::default(),
             polling: RefCell::default(),
+            idle: RefCell::default(),
         });
         let weak = Rc::downgrade(&ops);
         cancel.connect_clicked(move |_| {
@@ -170,8 +172,12 @@ impl Ops {
         }
         let running = self.running.borrow();
         if running.is_empty() {
+            drop(running);
             self.root.set_reveal_child(false);
             self.polling.replace(None);
+            for idle in self.idle.take() {
+                idle();
+            }
             return glib::ControlFlow::Break;
         }
         let (mut total, mut done, mut title) = (0, 0, String::new());
@@ -193,6 +199,19 @@ impl Ops {
         }
         self.root.set_reveal_child(true);
         glib::ControlFlow::Continue
+    }
+
+    pub fn is_busy(&self) -> bool {
+        !self.running.borrow().is_empty()
+    }
+
+    /// Call `then` once every running operation has finished.
+    pub fn when_idle(&self, then: impl FnOnce() + 'static) {
+        if self.is_busy() {
+            self.idle.borrow_mut().push(Box::new(then));
+        } else {
+            then();
+        }
     }
 
     /// Copy or move `sources` into the folder `dest`.
@@ -582,7 +601,7 @@ fn transfer_one(
                 return Ok(());
             }
             // Folders across file systems, or merging into an existing folder:
-            // copy, then remove the source.
+            // copy file by file and remove each source file once its copy exists.
             Err(err)
                 if err.matches(gio::IOErrorEnum::WouldRecurse)
                     || err.matches(gio::IOErrorEnum::WouldMerge)
@@ -591,10 +610,7 @@ fn transfer_one(
             Err(err) => return Err(failure(source, &err)),
         }
     }
-    copy_tree(source, &target, conflict, progress, cancel)?;
-    if kind == Kind::Move && !cancel.is_cancelled() {
-        delete_tree(source, cancel).map_err(|e| failure(source, &e))?;
-    }
+    copy_tree(source, &target, conflict, kind == Kind::Move, progress, cancel)?;
     set(progress, |p| p.items += 1);
     Ok(())
 }
@@ -603,10 +619,14 @@ fn add_done(progress: &Shared, bytes: u64) {
     set(progress, |p| p.done += bytes);
 }
 
+/// Copy `source` to `target`. With `moving`, every source file is removed right
+/// after its own copy succeeded, and a source folder only once it is empty:
+/// skipped or failed files always stay where they were.
 fn copy_tree(
     source: &gio::File,
     target: &gio::File,
     conflict: Conflict,
+    moving: bool,
     progress: &Shared,
     cancel: &gio::Cancellable,
 ) -> Result<(), String> {
@@ -622,7 +642,7 @@ fn copy_tree(
         let mut errors = Vec::new();
         for child in children(source, cancel) {
             let Some(name) = child.basename() else { continue };
-            if let Err(message) = copy_tree(&child, &target.child(name), conflict, progress, cancel) {
+            if let Err(message) = copy_tree(&child, &target.child(name), conflict, moving, progress, cancel) {
                 errors.push(message);
             }
         }
@@ -631,6 +651,10 @@ fn copy_tree(
             gio::FileCopyFlags::NOFOLLOW_SYMLINKS | gio::FileCopyFlags::ALL_METADATA,
             Some(cancel),
         );
+        if moving && !cancel.is_cancelled() {
+            // Fails (and keeps the folder) when skipped files are still inside.
+            let _ = source.delete(Some(cancel));
+        }
         return if errors.is_empty() { Ok(()) } else { Err(errors.join("\n")) };
     }
     if target.query_exists(Some(cancel)) && conflict == Conflict::Skip {
@@ -646,7 +670,11 @@ fn copy_tree(
     };
     source
         .copy(target, flags, Some(cancel), Some(&mut report))
-        .map_err(|err| failure(source, &err))
+        .map_err(|err| failure(source, &err))?;
+    if moving {
+        source.delete(Some(cancel)).map_err(|err| failure(source, &err))?;
+    }
+    Ok(())
 }
 
 fn delete_tree(file: &gio::File, cancel: &gio::Cancellable) -> Result<(), glib::Error> {
