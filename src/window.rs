@@ -163,8 +163,9 @@ impl Window {
         new_items.append(Some("Neue Datei …"), Some("win.new-file"));
         new_items.append(Some("Neuer Tab"), Some("win.new-tab"));
         let create = gtk::MenuButton::builder()
-            .label("Neu")
+            .icon_name("list-add-symbolic")
             .css_classes(["aco-primary"])
+            .tooltip_text("Neu: Ordner, Datei oder Tab")
             .menu_model(&new_items)
             .build();
         header.pack_start(&sidebar_toggle);
