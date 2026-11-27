@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Dateien
+GenericName=File Manager
+Comment=Browse, search and organise files
+Exec=aco-files %U
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileTools;FileManager;Utility;Core;GTK;
+Keywords=folder;files;explorer;manager;browser;network;trash;Ordner;Dateien;Netzwerk;Papierkorb;
+MimeType=inode/directory;
+StartupNotify=true
+StartupWMClass=org.aco.Files
