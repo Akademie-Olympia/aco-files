@@ -33,6 +33,7 @@ pub struct Window {
     split: adw::OverlaySplitView,
     back: gtk::Button,
     forward: gtk::Button,
+    up: gtk::Button,
     view_button: gtk::Button,
     search_bar: gtk::SearchBar,
     search_entry: gtk::SearchEntry,
@@ -99,6 +100,7 @@ impl Window {
             .height_request(300)
             .build();
         window.add_css_class("aco-files");
+        window.add_css_class("aco-workspace");
 
         let tabs = adw::TabView::new();
         let tab_bar = adw::TabBar::builder().view(&tabs).autohide(true).build();
@@ -107,6 +109,11 @@ impl Window {
         let forward = aco_common::icon_button("go-next-symbolic", "Vor (Alt+Rechts)");
         back.set_action_name(Some("win.back"));
         forward.set_action_name(Some("win.forward"));
+        let up = aco_common::icon_button("go-up-symbolic", "Übergeordneter Ordner (Alt+Hoch)");
+        up.set_action_name(Some("win.up"));
+        let edit_location =
+            aco_common::icon_button("document-edit-symbolic", "Adresse eingeben (Strg+L)");
+        edit_location.set_action_name(Some("win.location"));
         let view_button = aco_common::icon_button("view-list-symbolic", "Ansicht wechseln (Strg+1 / Strg+2)");
         view_button.set_action_name(Some("win.toggle-view"));
         let search_toggle = gtk::ToggleButton::builder()
@@ -147,14 +154,36 @@ impl Window {
         let pathbar = PathBar::new(navigate.clone());
         let sidebar = Sidebar::new(navigate);
 
-        let header = adw::HeaderBar::new();
+        let header = adw::HeaderBar::builder()
+            .css_classes(["aco-titlebar"])
+            .title_widget(&adw::WindowTitle::new("Dateien", ""))
+            .build();
+        let new_items = gio::Menu::new();
+        new_items.append(Some("Neuer Ordner …"), Some("win.new-folder"));
+        new_items.append(Some("Neue Datei …"), Some("win.new-file"));
+        new_items.append(Some("Neuer Tab"), Some("win.new-tab"));
+        let create = gtk::MenuButton::builder()
+            .label("Neu")
+            .css_classes(["aco-primary"])
+            .menu_model(&new_items)
+            .build();
         header.pack_start(&sidebar_toggle);
-        header.pack_start(&back);
-        header.pack_start(&forward);
-        header.set_title_widget(Some(&pathbar.root));
+        header.pack_start(&create);
         header.pack_end(&menu);
-        header.pack_end(&view_button);
         header.pack_end(&search_toggle);
+
+        let address = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        address.add_css_class("aco-address");
+        address.set_hexpand(true);
+        address.append(&pathbar.root);
+        address.append(&edit_location);
+        let navigation = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        navigation.add_css_class("aco-commandbar");
+        navigation.append(&back);
+        navigation.append(&forward);
+        navigation.append(&up);
+        navigation.append(&address);
+        navigation.append(&view_button);
 
         let search_entry = gtk::SearchEntry::builder()
             .placeholder_text("In diesem Ordner filtern")
@@ -165,7 +194,6 @@ impl Window {
             .tooltip_text("Auch alle Unterordner durchsuchen")
             .build();
         let search_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        search_box.set_width_request(420);
         search_box.append(&search_entry);
         search_box.append(&recursive);
         let search_bar = gtk::SearchBar::builder().child(&search_box).build();
@@ -188,7 +216,7 @@ impl Window {
             label.add_css_class("dim-label");
         }
         let status_bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        status_bar.add_css_class("statusbar");
+        status_bar.add_css_class("aco-statusbar");
         status_bar.append(&status);
         status_bar.append(&free);
         let bottom = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -196,22 +224,18 @@ impl Window {
         bottom.append(&status_bar);
 
         let content = adw::ToolbarView::new();
-        content.add_top_bar(&header);
         content.add_top_bar(&tab_bar);
         content.add_top_bar(&search_bar);
         content.set_content(Some(&tabs));
         content.add_bottom_bar(&bottom);
 
-        let sidebar_view = adw::ToolbarView::new();
-        let sidebar_header = adw::HeaderBar::builder()
-            .show_end_title_buttons(false)
-            .title_widget(&adw::WindowTitle::new("Dateien", ""))
-            .build();
-        sidebar_view.add_top_bar(&sidebar_header);
-        sidebar_view.set_content(Some(&sidebar.root));
-        split.set_sidebar(Some(&sidebar_view));
+        split.set_sidebar(Some(&sidebar.root));
         split.set_content(Some(&content));
-        window.set_content(Some(&aco_common::toast_overlay(&split)));
+        let layout = adw::ToolbarView::new();
+        layout.add_top_bar(&header);
+        layout.add_top_bar(&navigation);
+        layout.set_content(Some(&aco_common::toast_overlay(&split)));
+        window.set_content(Some(&layout));
 
         // Narrow windows: the sidebar floats over the content.
         if let Ok(condition) = adw::BreakpointCondition::parse("max-width: 640sp") {
@@ -231,6 +255,7 @@ impl Window {
             split,
             back,
             forward,
+            up,
             view_button,
             search_bar,
             search_entry,
@@ -411,6 +436,7 @@ impl Window {
         let location = pane.location();
         self.back.set_sensitive(pane.can_go_back());
         self.forward.set_sensitive(pane.can_go_forward());
+        self.up.set_sensitive(location.parent().is_some());
         if location_changed {
             self.pathbar.set_location(&location);
             self.sidebar.select(&location);
