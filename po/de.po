@@ -1,0 +1,626 @@
+# German translations of ACO Files.
+msgid ""
+msgstr ""
+"Project-Id-Version: aco-files\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid " · {} files, {} folders"
+msgstr " · {} Dateien, {} Ordner"
+
+msgid " · {} selected"
+msgstr " · {} ausgewählt"
+
+msgid "A terminal can only be opened in local folders"
+msgstr "Ein Terminal lässt sich nur in lokalen Ordnern öffnen"
+
+msgid "About Files"
+msgstr "Über Dateien"
+
+msgid "Add to bookmarks"
+msgstr "Zu Lesezeichen hinzufügen"
+
+msgid "Address of a server or a share. Credentials are asked for when connecting."
+msgstr "Adresse eines Servers oder einer Freigabe. Zugangsdaten werden beim Verbinden abgefragt."
+
+msgid "All applications"
+msgstr "Alle Anwendungen"
+
+msgid "All files (also network)"
+msgstr "Alle Dateien (auch Netzwerk)"
+
+msgid "Also search all subfolders"
+msgstr "Auch alle Unterordner durchsuchen"
+
+msgid "Always use for “{}”"
+msgstr "Immer für „{}“ verwenden"
+
+msgid "Archive"
+msgstr "Archiv"
+
+msgid "Archives can only be created in local folders"
+msgstr "Archive lassen sich nur in lokalen Ordnern erstellen"
+
+msgid "Archives can only be unpacked in local folders"
+msgstr "Archive lassen sich nur in lokalen Ordnern entpacken"
+
+msgid "Ask before moving to the trash"
+msgstr "Vor dem Papierkorb fragen"
+
+msgid "Available protocols"
+msgstr "Verfügbare Protokolle"
+
+msgid "Back (Alt+Left)"
+msgstr "Zurück (Alt+Links)"
+
+msgid "Behaviour"
+msgstr "Verhalten"
+
+msgid "being calculated …"
+msgstr "wird berechnet …"
+
+msgid "Bookmarks"
+msgstr "Lesezeichen"
+
+msgid "Browse the network"
+msgstr "Netzwerk durchsuchen"
+
+msgid "bsdtar cannot run: {}"
+msgstr "bsdtar lässt sich nicht starten: {}"
+
+msgid "Can be removed safely"
+msgstr "Kann sicher entfernt werden"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+msgid "Choose a name …"
+msgstr "Namen wählen …"
+
+msgid "Compress"
+msgstr "Komprimieren"
+
+msgid "Compress (.zip, .tar.gz, .tar.xz, .tar.zst, .7z)"
+msgstr "Komprimieren (.zip, .tar.gz, .tar.xz, .tar.zst, .7z)"
+
+msgid "Computer"
+msgstr "Rechner"
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Connect to server"
+msgstr "Mit Server verbinden"
+
+msgid "Connect to server …"
+msgstr "Mit Server verbinden …"
+
+msgid "Connecting …"
+msgstr "Verbindung wird hergestellt …"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copy here"
+msgstr "Hierher kopieren"
+
+msgid "Copy path"
+msgstr "Pfad kopieren"
+
+msgid "Copy to"
+msgstr "Kopieren nach"
+
+msgid "Copy to …"
+msgstr "Kopieren nach …"
+
+msgid "Create"
+msgstr "Erstellen"
+
+msgid "Creating {}"
+msgstr "{} wird erstellt"
+
+msgid "Ctrl+H"
+msgstr "Strg+H"
+
+msgid "Cut"
+msgstr "Ausschneiden"
+
+msgid "Default view"
+msgstr "Standardansicht"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete permanently"
+msgstr "Endgültig löschen"
+
+msgid "Delete permanently?"
+msgstr "Endgültig löschen?"
+
+msgid "Descending"
+msgstr "Absteigend"
+
+msgid "Drives"
+msgstr "Laufwerke"
+
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+msgid "Eject"
+msgstr "Auswerfen"
+
+msgid "Empty"
+msgstr "Leeren"
+
+msgid "Empty file …"
+msgstr "Leere Datei …"
+
+msgid "Empty the trash"
+msgstr "Papierkorb leeren"
+
+msgid "Empty the trash?"
+msgstr "Papierkorb leeren?"
+
+msgid "Emptying the trash"
+msgstr "Papierkorb wird geleert"
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "Everything in the trash is deleted permanently."
+msgstr "Alle Objekte im Papierkorb werden endgültig gelöscht."
+
+msgid "Executable as a program"
+msgstr "Als Programm ausführbar"
+
+msgid "Files"
+msgstr "Dateien"
+
+msgid "Files already exist"
+msgstr "Dateien bereits vorhanden"
+
+msgid "Filter this folder"
+msgstr "In diesem Ordner filtern"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "Folder …"
+msgstr "Ordner …"
+
+msgid "Folders first"
+msgstr "Ordner zuerst"
+
+msgid "Forward (Alt+Right)"
+msgstr "Vor (Alt+Rechts)"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Grid"
+msgstr "Raster"
+
+msgid "Home"
+msgstr "Persönlicher Ordner"
+
+msgid "Icon size"
+msgstr "Symbolgröße"
+
+msgid "Keep both"
+msgstr "Beide behalten"
+
+msgid "Large"
+msgstr "Groß"
+
+msgid "Last opened"
+msgstr "Letzter Zugriff"
+
+msgid "Link to"
+msgstr "Verknüpfung auf"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Location"
+msgstr "Ort"
+
+msgid "Location, e.g. ~/Documents, /etc, smb://server/share, sftp://host/"
+msgstr "Ort, z. B. ~/Dokumente, /etc, smb://server/freigabe, sftp://host/"
+
+msgid "Main menu"
+msgstr "Hauptmenü"
+
+msgid "Medium"
+msgstr "Mittel"
+
+msgid "Modified"
+msgstr "Geändert"
+
+msgid "Move"
+msgstr "Verschieben"
+
+msgid "Move here"
+msgstr "Hierher verschieben"
+
+msgid "Move to"
+msgstr "Verschieben nach"
+
+msgid "Move to the trash"
+msgstr "In den Papierkorb"
+
+msgid "Move to …"
+msgstr "Verschieben nach …"
+
+msgid "Moving to the trash can also be undone"
+msgstr "Verschieben lässt sich auch rückgängig machen"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Network"
+msgstr "Netzwerk"
+
+msgid "Network shares work through GVfs. Missing protocols come with the packages gvfs-smb (Windows, Samba), gvfs-nfs, gvfs-afp, gvfs-mtp (phones) and gvfs-dnssd (browse the network)."
+msgstr "Netzwerkfreigaben laufen über GVfs. Fehlende Protokolle kommen mit den Paketen gvfs-smb (Windows, Samba), gvfs-nfs, gvfs-afp, gvfs-mtp (Smartphones) und gvfs-dnssd (Netzwerk durchsuchen)."
+
+msgid "New"
+msgstr "Neu"
+
+msgid "New empty file …"
+msgstr "Neue leere Datei …"
+
+msgid "New file"
+msgstr "Neue Datei"
+
+msgid "New file.txt"
+msgstr "Neue Datei.txt"
+
+msgid "New folder"
+msgstr "Neuer Ordner"
+
+msgid "New folder …"
+msgstr "Neuer Ordner …"
+
+msgid "New folder, file or tab"
+msgstr "Neu: Ordner, Datei oder Tab"
+
+msgid "New tab"
+msgstr "Neuer Tab"
+
+msgid "New window"
+msgstr "Neues Fenster"
+
+msgid "No information available"
+msgstr "Keine Informationen verfügbar"
+
+msgid "No matches"
+msgstr "Keine Treffer"
+
+msgid "Not a valid name"
+msgstr "Ungültiger Name"
+
+msgid "Not enough space: the archive unpacks to {}, but only {} are free."
+msgstr "Nicht genug Platz: Entpackt braucht das Archiv {}, frei sind nur {}."
+
+msgid "Nothing to undo"
+msgstr "Nichts zum Rückgängigmachen"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Only local files"
+msgstr "Nur lokale Dateien"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Open a terminal here"
+msgstr "Terminal hier öffnen"
+
+msgid "Open in a new tab"
+msgstr "In neuem Tab öffnen"
+
+msgid "Open with"
+msgstr "Öffnen mit"
+
+msgid "Open with a single click"
+msgstr "Mit einem Klick öffnen"
+
+msgid "Other application …"
+msgstr "Andere Anwendung …"
+
+msgid "Otherwise with a double click"
+msgstr "Sonst mit Doppelklick"
+
+msgid "Parent folder (Alt+Up)"
+msgstr "Übergeordneter Ordner (Alt+Hoch)"
+
+msgid "Paste"
+msgstr "Einfügen"
+
+msgid "Paste into this folder"
+msgstr "In diesen Ordner einfügen"
+
+msgid "Path copied"
+msgstr "Pfad kopiert"
+
+msgid "Permissions"
+msgstr "Berechtigungen"
+
+msgid "Places"
+msgstr "Orte"
+
+msgid "Preferences"
+msgstr "Einstellungen"
+
+msgid "Properties"
+msgstr "Eigenschaften"
+
+msgid "Recent"
+msgstr "Zuletzt verwendet"
+
+msgid "Recommended"
+msgstr "Empfohlen"
+
+msgid "Reload"
+msgstr "Aktualisieren"
+
+msgid "Remove bookmark"
+msgstr "Lesezeichen entfernen"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Rename …"
+msgstr "Umbenennen …"
+
+msgid "Replace"
+msgstr "Ersetzen"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Search (Ctrl+F)"
+msgstr "Suchen (Strg+F)"
+
+msgid "Select all"
+msgstr "Alles auswählen"
+
+msgid "Select exactly one item to rename"
+msgstr "Bitte genau ein Objekt zum Umbenennen auswählen"
+
+msgid "Show hidden files"
+msgstr "Versteckte Dateien anzeigen"
+
+msgid "Sidebar (F9)"
+msgstr "Seitenleiste (F9)"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Skip"
+msgstr "Überspringen"
+
+msgid "Small"
+msgstr "Klein"
+
+msgid "smb://, sftp://, ftp://, dav:// (Ctrl+Shift+K)"
+msgstr "smb://, sftp://, ftp://, dav:// (Strg+Umschalt+K)"
+
+msgid "Sort by"
+msgstr "Sortieren nach"
+
+msgid "Sort descending"
+msgstr "Absteigend sortieren"
+
+msgid "Start folder (empty = home)"
+msgstr "Startordner (leer = persönlicher Ordner)"
+
+msgid "Subfolders"
+msgstr "Unterordner"
+
+msgid "Supported: {}. More protocols come with gvfs-smb, gvfs-nfs, gvfs-afp and gvfs-mtp."
+msgstr "Unterstützt: {}. Weitere Protokolle bringen gvfs-smb, gvfs-nfs, gvfs-afp und gvfs-mtp mit."
+
+msgid "Switch the view (Ctrl+1 / Ctrl+2)"
+msgstr "Ansicht wechseln (Strg+1 / Strg+2)"
+
+msgid "Terminal (command)"
+msgstr "Terminal (Befehl)"
+
+msgid "The archive is protected with a password; unpacking those is not supported yet."
+msgstr "Das Archiv ist mit einem Passwort geschützt; solche lassen sich noch nicht entpacken."
+
+msgid "The archive tries to write outside its folder; it was not unpacked."
+msgstr "Das Archiv will außerhalb seines Ordners schreiben; es wurde nicht entpackt."
+
+msgid "The clipboard holds no files"
+msgstr "Die Zwischenablage enthält keine Dateien"
+
+msgid "The connection failed"
+msgstr "Verbindung fehlgeschlagen"
+
+msgid "The folder cannot be opened"
+msgstr "Der Ordner kann nicht geöffnet werden"
+
+msgid "The terminal command in the preferences is not valid"
+msgstr "Ungültiger Terminal-Befehl in den Einstellungen"
+
+msgid "There is not enough space on the disk."
+msgstr "Auf dem Datenträger ist nicht genug Platz."
+
+msgid "This file is not an archive that can be unpacked."
+msgstr "Diese Datei ist kein Archiv, das sich entpacken lässt."
+
+msgid "This folder is empty"
+msgstr "Dieser Ordner ist leer"
+
+msgid "This name is already taken"
+msgstr "Dieser Name ist schon vergeben"
+
+msgid "Thumbnails"
+msgstr "Vorschaubilder"
+
+msgid "Today, {}"
+msgstr "Heute, {}"
+
+msgid "Trash"
+msgstr "Papierkorb"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Type an address (Ctrl+L)"
+msgstr "Adresse eingeben (Strg+L)"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Unpack here"
+msgstr "Hier entpacken"
+
+msgid "Unpack to"
+msgstr "Entpacken nach"
+
+msgid "Unpack to …"
+msgstr "Entpacken nach …"
+
+msgid "Unpacked to {}"
+msgstr "Entpackt nach {}"
+
+msgid "Unpacking {}"
+msgstr "{} wird entpackt"
+
+msgid "Very large"
+msgstr "Sehr groß"
+
+msgid "View"
+msgstr "Ansicht"
+
+msgid "Yesterday, {}"
+msgstr "Gestern, {}"
+
+msgid "{} (and {} more errors)"
+msgstr "{} (und {} weitere Fehler)"
+
+msgid "{} free"
+msgstr "{} frei"
+
+msgid "{} items"
+msgstr "{} Objekte"
+
+msgid "{} items already exist in the target folder."
+msgstr "{} Objekte gibt es im Zielordner schon."
+
+msgid "{} items are deleted permanently and cannot be restored."
+msgstr "{} Objekte werden endgültig gelöscht und lassen sich nicht wiederherstellen."
+
+msgid "{} operations"
+msgstr "{} Vorgänge"
+
+msgid "{} – Files"
+msgstr "{} – Dateien"
+
+msgid "{}: a folder cannot be copied into itself"
+msgstr "{}: Ein Ordner kann nicht in sich selbst kopiert werden"
+
+msgid "{}: no file name"
+msgstr "{}: kein Dateiname"
+
+msgid "“{}” added to the bookmarks"
+msgstr "„{}“ zu den Lesezeichen hinzugefügt"
+
+msgid "“{}” already exists"
+msgstr "„{}“ gibt es schon"
+
+msgid "“{}” already exists in the target folder."
+msgstr "„{}“ gibt es im Zielordner schon."
+
+msgid "“{}” is deleted permanently and cannot be restored."
+msgstr "„{}“ wird endgültig gelöscht und lässt sich nicht wiederherstellen."
+
+msgid "{} file"
+msgid_plural "{} files"
+msgstr[0] "{} Datei"
+msgstr[1] "{} Dateien"
+
+msgid "{} folder"
+msgid_plural "{} folders"
+msgstr[0] "{} Ordner"
+msgstr[1] "{} Ordner"
+
+msgid "{} match"
+msgid_plural "{} matches"
+msgstr[0] "{} Treffer"
+msgstr[1] "{} Treffer"
+
+msgid "{} item copied"
+msgid_plural "{} items copied"
+msgstr[0] "{} Objekt kopiert"
+msgstr[1] "{} Objekte kopiert"
+
+msgid "{} item copied to the clipboard"
+msgid_plural "{} items copied to the clipboard"
+msgstr[0] "{} Objekt in die Zwischenablage kopiert"
+msgstr[1] "{} Objekte in die Zwischenablage kopiert"
+
+msgid "{} item cut"
+msgid_plural "{} items cut"
+msgstr[0] "{} Objekt ausgeschnitten"
+msgstr[1] "{} Objekte ausgeschnitten"
+
+msgid "{} item deleted"
+msgid_plural "{} items deleted"
+msgstr[0] "{} Objekt gelöscht"
+msgstr[1] "{} Objekte gelöscht"
+
+msgid "{} item moved"
+msgid_plural "{} items moved"
+msgstr[0] "{} Objekt verschoben"
+msgstr[1] "{} Objekte verschoben"
+
+msgid "{} item moved to the trash"
+msgid_plural "{} items moved to the trash"
+msgstr[0] "{} Objekt in den Papierkorb verschoben"
+msgstr[1] "{} Objekte in den Papierkorb verschoben"
+
+msgid "{} item restored"
+msgid_plural "{} items restored"
+msgstr[0] "{} Objekt wiederhergestellt"
+msgstr[1] "{} Objekte wiederhergestellt"
+
+msgid "Move {} item to the trash?"
+msgid_plural "Move {} items to the trash?"
+msgstr[0] "{} Objekt in den Papierkorb verschieben?"
+msgstr[1] "{} Objekte in den Papierkorb verschieben?"
+
+msgid "Copying {} item"
+msgid_plural "Copying {} items"
+msgstr[0] "{} Objekt wird kopiert"
+msgstr[1] "{} Objekte werden kopiert"
+
+msgid "Moving {} item"
+msgid_plural "Moving {} items"
+msgstr[0] "{} Objekt wird verschoben"
+msgstr[1] "{} Objekte werden verschoben"
+
+msgid "Moving {} item to the trash"
+msgid_plural "Moving {} items to the trash"
+msgstr[0] "{} Objekt in den Papierkorb"
+msgstr[1] "{} Objekte in den Papierkorb"
+
+msgid "Deleting {} item"
+msgid_plural "Deleting {} items"
+msgstr[0] "{} Objekt wird gelöscht"
+msgstr[1] "{} Objekte werden gelöscht"
+
+msgid "Restoring {} item"
+msgid_plural "Restoring {} items"
+msgstr[0] "{} Objekt wird wiederhergestellt"
+msgstr[1] "{} Objekte werden wiederhergestellt"

@@ -1,9 +1,10 @@
-//! ACO Dateien: the file manager of the ACO desktop.
+//! ACO Files: the file manager of the ACO desktop.
 //!
 //! Native GTK 4 / libadwaita app: it follows the ACO theme through aco-gtk4,
 //! uses GIO for every file access (local disks, USB drives, phones and
 //! network shares through GVfs alike) and runs nothing through a shell.
 
+mod archive;
 mod clip;
 mod dbus;
 mod dialogs;
@@ -36,7 +37,7 @@ const CSS: &str = "
 ";
 
 thread_local! {
-    /// System theme or the app's own style (Darstellung in the settings).
+    /// System theme or the app's own style (Appearance in the preferences).
     pub static APPEARANCE: std::cell::OnceCell<Rc<aco_common::appearance::Appearance>> =
         const { std::cell::OnceCell::new() };
 }
@@ -58,6 +59,7 @@ fn split_arguments(files: &[gio::File]) -> (Vec<gio::File>, Option<(gio::File, S
 }
 
 fn main() -> glib::ExitCode {
+    aco_common::i18n::init("aco-files", &[("de", include_str!("../po/de.po"))]);
     let settings = settings::Settings::load();
     let started = Rc::new(Cell::new(false));
     aco_common::run("org.aco.Files", true, move |app, files| {

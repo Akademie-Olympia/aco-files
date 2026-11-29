@@ -1,5 +1,6 @@
 //! Helpers around `gio::FileInfo`, the item type of every folder model.
 
+use aco_common::tr;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
@@ -59,18 +60,36 @@ pub fn content_type(info: &gio::FileInfo) -> String {
 
 pub fn type_text(info: &gio::FileInfo) -> String {
     if info.file_type() == gio::FileType::Directory {
-        return "Ordner".into();
+        return tr!("Folder");
     }
     info.content_type()
         .map(|t| gio::content_type_get_description(&t).to_string())
         .unwrap_or_default()
 }
 
+/// The system's time format (`clock_format` of the ACO theme tokens).
+fn time_format() -> &'static str {
+    static FORMAT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    FORMAT.get_or_init(|| {
+        let tokens = glib::user_config_dir().join("aco/theme/gtk-4.0/tokens.conf");
+        std::fs::read_to_string(tokens)
+            .unwrap_or_default()
+            .lines()
+            .find_map(|line| {
+                let (key, value) = line.split_once('=')?;
+                (key.trim() == "clock_format").then(|| value.trim().to_owned())
+            })
+            .filter(|f| !f.is_empty())
+            .unwrap_or_else(|| "%H:%M".into())
+    })
+}
+
 pub fn modified(info: &gio::FileInfo) -> Option<glib::DateTime> {
     info.modification_date_time()
 }
 
-/// "Heute, 14:03", "Gestern, 09:12" or "03.11.2026, 18:40".
+/// "Today, 14:03", "Yesterday, 9:12 AM" or "11/03/2026, 18:40": time as the
+/// system shows it (aco-theme clock 24|12), date in the locale's format.
 pub fn date_text(date: Option<glib::DateTime>) -> String {
     let Some(date) = date.and_then(|d| d.to_local().ok()) else {
         return String::new();
@@ -79,14 +98,15 @@ pub fn date_text(date: Option<glib::DateTime>) -> String {
         return String::new();
     };
     let day = |d: &glib::DateTime| (d.year(), d.day_of_year());
-    let format = if day(&date) == day(&now) {
-        "Heute, %H:%M"
+    let format = |pattern: &str| date.format(pattern).map(|s| s.to_string()).unwrap_or_default();
+    let time = format(time_format());
+    if day(&date) == day(&now) {
+        tr!("Today, {}", time)
     } else if now.add_days(-1).is_ok_and(|y| day(&y) == day(&date)) {
-        "Gestern, %H:%M"
+        tr!("Yesterday, {}", time)
     } else {
-        "%d.%m.%Y, %H:%M"
-    };
-    date.format(format).map(|s| s.to_string()).unwrap_or_default()
+        format!("{}, {time}", format("%x"))
+    }
 }
 
 pub fn icon(info: &gio::FileInfo) -> gio::Icon {

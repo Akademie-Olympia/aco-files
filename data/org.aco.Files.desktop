@@ -1,8 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Dateien
+Name=Files
+Name[de]=Dateien
 GenericName=File Manager
+GenericName[de]=Dateimanager
 Comment=Browse, search and organise files
+Comment[de]=Dateien durchsuchen, finden und ordnen
 Exec=aco-files %U
 Icon=system-file-manager
 Terminal=false

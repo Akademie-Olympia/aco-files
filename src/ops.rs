@@ -14,7 +14,9 @@ use std::sync::{Arc, Mutex};
 use adw::prelude::*;
 use gtk::{gio, glib};
 
+use crate::archive;
 use crate::item;
+use aco_common::tr;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -43,6 +45,11 @@ pub struct Progress {
 }
 
 type Shared = Arc<Mutex<Progress>>;
+
+/// "Copying 3 items" (translated with plural forms).
+fn counted(one: &str, many: &str, n: usize) -> String {
+    aco_common::i18n::fill(&aco_common::i18n::ntr(one, many, n as u64), &[&n])
+}
 type Done = Box<dyn FnOnce(&Progress)>;
 
 struct Running {
@@ -73,7 +80,7 @@ impl Ops {
             .max_width_chars(40)
             .build();
         label.add_css_class("caption");
-        let cancel = aco_common::icon_button("process-stop-symbolic", "Abbrechen");
+        let cancel = aco_common::icon_button("process-stop-symbolic", &tr!("Cancel"));
         cancel.add_css_class("flat");
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.add_css_class("operations");
@@ -189,7 +196,7 @@ impl Ops {
             }
         }
         if running.len() > 1 {
-            title = format!("{} Vorgänge", running.len());
+            title = tr!("{} operations", running.len());
         }
         self.label.set_text(&title);
         if total > 0 {
@@ -225,8 +232,8 @@ impl Ops {
     ) {
         let count = sources.len();
         let title = match kind {
-            Kind::Copy => format!("{count} Objekt(e) werden kopiert"),
-            Kind::Move => format!("{count} Objekt(e) werden verschoben"),
+            Kind::Copy => counted("Copying {} item", "Copying {} items", count),
+            Kind::Move => counted("Moving {} item", "Moving {} items", count),
         };
         self.start(
             title,
@@ -249,7 +256,7 @@ impl Ops {
 
     /// Move files to the trash; `done` gets the original paths for "undo".
     pub fn trash(self: &Rc<Self>, files: Vec<gio::File>, done: impl FnOnce(&Progress) + 'static) {
-        let title = format!("{} Objekt(e) in den Papierkorb", files.len());
+        let title = counted("Moving {} item to the trash", "Moving {} items to the trash", files.len());
         self.start(
             title,
             move |progress, cancel| {
@@ -276,7 +283,7 @@ impl Ops {
 
     /// Delete files for good (folders with their contents).
     pub fn delete(self: &Rc<Self>, files: Vec<gio::File>, done: impl FnOnce(&Progress) + 'static) {
-        let title = format!("{} Objekt(e) werden gelöscht", files.len());
+        let title = counted("Deleting {} item", "Deleting {} items", files.len());
         self.start(
             title,
             move |progress, cancel| {
@@ -300,7 +307,7 @@ impl Ops {
 
     /// Put trash items (trash:/// files) back where they came from.
     pub fn restore(self: &Rc<Self>, items: Vec<(gio::File, PathBuf)>, done: impl FnOnce(&Progress) + 'static) {
-        let title = format!("{} Objekt(e) werden wiederhergestellt", items.len());
+        let title = counted("Restoring {} item", "Restoring {} items", items.len());
         self.start(
             title,
             move |progress, cancel| {
@@ -335,7 +342,7 @@ impl Ops {
     /// because its listing can lag behind a file that was just trashed.
     pub fn undo_trash(self: &Rc<Self>, originals: Vec<PathBuf>, done: impl FnOnce(&Progress) + 'static) {
         self.start(
-            format!("{} Objekt(e) werden wiederhergestellt", originals.len()),
+            counted("Restoring {} item", "Restoring {} items", originals.len()),
             move |progress, cancel| {
                 set(progress, |p| p.total = originals.len() as u64);
                 let mut missing = Vec::new();
@@ -365,7 +372,7 @@ impl Ops {
     /// Delete everything in the trash.
     pub fn empty_trash(self: &Rc<Self>, done: impl FnOnce(&Progress) + 'static) {
         self.start(
-            "Papierkorb wird geleert".into(),
+            tr!("Emptying the trash"),
             move |progress, cancel| {
                 let trash = gio::File::for_uri("trash:///");
                 let children = children(&trash, cancel);
@@ -381,66 +388,44 @@ impl Ops {
         );
     }
 
-    /// Pack `names` (in the local folder `dir`) into the archive `archive`;
-    /// the format follows its extension (.zip, .tar.gz, .tar.xz, .7z).
-    pub fn compress(self: &Rc<Self>, dir: PathBuf, names: Vec<String>, archive: String, done: impl FnOnce(Result<(), String>) + 'static) {
-        let mut argv = vec!["bsdtar".to_owned(), "-a".into(), "-cf".into(), archive, "--".into()];
-        argv.extend(names);
-        self.archive_tool(dir, argv, "Archiv wird erstellt".into(), done);
-    }
-
-    /// Unpack `archive` into the (new) local folder `into`. bsdtar refuses
-    /// absolute paths and ".." in archives, so nothing lands outside `into`.
-    pub fn extract(self: &Rc<Self>, archive: PathBuf, into: PathBuf, done: impl FnOnce(Result<(), String>) + 'static) {
-        if let Err(err) = std::fs::create_dir(&into) {
-            done(Err(err.to_string()));
-            return;
-        }
-        let argv = vec![
-            "bsdtar".to_owned(),
-            "-xf".into(),
-            archive.display().to_string(),
-            "-C".into(),
-            into.display().to_string(),
-        ];
-        self.archive_tool(into.clone(), argv, "Archiv wird entpackt".into(), done);
-    }
-
-    fn archive_tool(self: &Rc<Self>, cwd: PathBuf, argv: Vec<String>, title: String, done: impl FnOnce(Result<(), String>) + 'static) {
+    /// Pack `names` (in the local folder `dir`) into `dir/archive` as `format`.
+    pub fn compress(
+        self: &Rc<Self>,
+        dir: PathBuf,
+        names: Vec<String>,
+        archive: String,
+        format: archive::Format,
+        done: impl FnOnce(Result<(), String>) + 'static,
+    ) {
+        let title = tr!("Creating {}", archive);
         self.start(
             title,
             move |progress, cancel| {
-                let output = std::process::Command::new(&argv[0])
-                    .args(&argv[1..])
-                    .current_dir(&cwd)
-                    .stdin(std::process::Stdio::null())
-                    .stdout(std::process::Stdio::null())
-                    .stderr(std::process::Stdio::piped())
-                    .spawn()
-                    .and_then(|child| {
-                        // Cancelling stops the tool; what it wrote so far stays visible.
-                        let id = child.id();
-                        let handler = cancel.connect_cancelled(move |_| terminate(id));
-                        let output = child.wait_with_output();
-                        if let Some(handler) = handler {
-                            cancel.disconnect_cancelled(handler);
-                        }
-                        output
-                    });
-                set(progress, |p| match output {
-                    Ok(output) if output.status.success() => {}
-                    Ok(output) => p
-                        .errors
-                        .push(String::from_utf8_lossy(&output.stderr).trim().to_owned()),
-                    Err(err) => p.errors.push(format!("{}: {err}", argv[0])),
-                });
+                if let Err(e) = archive::pack(&dir, &names, &archive, format, cancel) {
+                    set(progress, |p| p.errors.push(e));
+                }
             },
-            move |progress| {
-                done(if progress.errors.is_empty() {
-                    Ok(())
-                } else {
-                    Err(progress.errors.join("\n"))
-                })
+            move |progress| done(if progress.errors.is_empty() { Ok(()) } else { Err(progress.errors.join("\n")) }),
+        );
+    }
+
+    /// Unpack `archive` into the local folder `into` (see `archive::unpack`);
+    /// `done` gets the name of what appeared there.
+    pub fn extract(self: &Rc<Self>, source: PathBuf, into: PathBuf, done: impl FnOnce(Result<String, String>) + 'static) {
+        let name = source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let result: Arc<Mutex<Option<Result<String, String>>>> = Arc::default();
+        let slot = result.clone();
+        self.start(
+            tr!("Unpacking {}", name),
+            move |_, cancel| {
+                let outcome = archive::unpack(&source, &into, cancel);
+                if let Ok(mut slot) = slot.lock() {
+                    *slot = Some(outcome);
+                }
+            },
+            move |_| {
+                let outcome = result.lock().ok().and_then(|mut r| r.take());
+                done(outcome.unwrap_or_else(|| Err(tr!("Cancelled"))));
             },
         );
     }
@@ -451,7 +436,7 @@ extern "C" {
 }
 
 /// SIGTERM to a child process this app started (the archive tool).
-fn terminate(pid: u32) {
+pub(crate) fn terminate(pid: u32) {
     // SAFETY: kill(2) has no memory effects; the pid is our own child.
     unsafe {
         kill(pid as i32, 15);
@@ -555,10 +540,10 @@ fn transfer_one(
 ) -> Result<(), String> {
     let name = source
         .basename()
-        .ok_or_else(|| format!("{}: kein Dateiname", source.uri()))?;
+        .ok_or_else(|| tr!("{}: no file name", source.uri()))?;
     let name = name.to_string_lossy().into_owned();
     if is_inside(dest_dir, source) {
-        return Err(format!("{name}: Ein Ordner kann nicht in sich selbst kopiert werden"));
+        return Err(tr!("{}: a folder cannot be copied into itself", name));
     }
     let same_folder = source.parent().is_some_and(|p| p.equal(dest_dir));
     if same_folder && kind == Kind::Move {
