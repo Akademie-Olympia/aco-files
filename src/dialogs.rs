@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use aco_common::tr;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
@@ -22,7 +23,7 @@ pub fn ask_name(
     done: impl Fn(String) + 'static,
 ) {
     let dialog = adw::AlertDialog::new(Some(heading), None);
-    dialog.add_response("cancel", "Abbrechen");
+    dialog.add_response("cancel", &tr!("Cancel"));
     dialog.add_response("ok", button);
     dialog.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     dialog.set_default_response(Some("ok"));
@@ -41,15 +42,15 @@ pub fn ask_name(
         move |text: &str| {
             let name = text.trim();
             let problem = if !item::valid_name(name) {
-                Some("Ungültiger Name")
+                Some(tr!("Not a valid name"))
             } else if current.as_deref() != Some(name)
                 && dir.child(name).query_exists(gio::Cancellable::NONE)
             {
-                Some("Dieser Name ist schon vergeben")
+                Some(tr!("This name is already taken"))
             } else {
                 None
             };
-            hint.set_text(problem.unwrap_or(""));
+            hint.set_text(problem.as_deref().unwrap_or(""));
             hint.set_visible(problem.is_some() && !name.is_empty());
             dialog.set_response_enabled("ok", problem.is_none());
         }
@@ -81,15 +82,15 @@ pub fn ask_name(
 /// What to do with existing names when copying or moving.
 pub fn ask_conflict(parent: &impl IsA<gtk::Widget>, names: &[String], done: impl Fn(Conflict) + 'static) {
     let body = if names.len() == 1 {
-        format!("„{}“ gibt es im Zielordner schon.", names[0])
+        tr!("“{}” already exists in the target folder.", names[0])
     } else {
-        format!("{} Objekte gibt es im Zielordner schon.", names.len())
+        tr!("{} items already exist in the target folder.", names.len())
     };
-    let dialog = adw::AlertDialog::new(Some("Dateien bereits vorhanden"), Some(&body));
-    dialog.add_response("cancel", "Abbrechen");
-    dialog.add_response("skip", "Überspringen");
-    dialog.add_response("both", "Beide behalten");
-    dialog.add_response("replace", "Ersetzen");
+    let dialog = adw::AlertDialog::new(Some(&tr!("Files already exist")), Some(&body));
+    dialog.add_response("cancel", &tr!("Cancel"));
+    dialog.add_response("skip", &tr!("Skip"));
+    dialog.add_response("both", &tr!("Keep both"));
+    dialog.add_response("replace", &tr!("Replace"));
     dialog.set_response_appearance("replace", adw::ResponseAppearance::Destructive);
     dialog.set_default_response(Some("both"));
     dialog.set_close_response("cancel");
@@ -110,7 +111,7 @@ pub fn confirm(
     done: impl Fn() + 'static,
 ) {
     let dialog = adw::AlertDialog::new(Some(heading), Some(body));
-    dialog.add_response("cancel", "Abbrechen");
+    dialog.add_response("cancel", &tr!("Cancel"));
     dialog.add_response("ok", button);
     dialog.set_response_appearance("ok", adw::ResponseAppearance::Destructive);
     dialog.set_default_response(Some("cancel"));
@@ -126,16 +127,16 @@ pub fn confirm(
 /// Ask for a server address and hand back the location to open.
 pub fn connect_server(parent: &impl IsA<gtk::Widget>, done: impl Fn(gio::File) + 'static) {
     let dialog = adw::AlertDialog::new(
-        Some("Mit Server verbinden"),
-        Some("Adresse eines Servers oder einer Freigabe. Zugangsdaten werden beim Verbinden abgefragt."),
+        Some(&tr!("Connect to server")),
+        Some(&tr!("Address of a server or a share. Credentials are asked for when connecting.")),
     );
-    dialog.add_response("cancel", "Abbrechen");
-    dialog.add_response("connect", "Verbinden");
+    dialog.add_response("cancel", &tr!("Cancel"));
+    dialog.add_response("connect", &tr!("Connect"));
     dialog.set_response_appearance("connect", adw::ResponseAppearance::Suggested);
     dialog.set_default_response(Some("connect"));
     dialog.set_close_response("cancel");
     let entry = gtk::Entry::builder()
-        .placeholder_text("smb://server/freigabe")
+        .placeholder_text("smb://server/share")
         .activates_default(true)
         .input_purpose(gtk::InputPurpose::Url)
         .build();
@@ -145,8 +146,8 @@ pub fn connect_server(parent: &impl IsA<gtk::Widget>, done: impl Fn(gio::File) +
         .filter(|s| schemes.iter().any(|x| x == s))
         .collect();
     let hint = gtk::Label::builder()
-        .label(format!(
-            "Unterstützt: {}. Weitere Protokolle bringen gvfs-smb, gvfs-nfs, gvfs-afp und gvfs-mtp mit.",
+        .label(tr!(
+            "Supported: {}. More protocols come with gvfs-smb, gvfs-nfs, gvfs-afp and gvfs-mtp.",
             available.join(", ")
         ))
         .wrap(true)
@@ -182,13 +183,13 @@ pub fn open_with(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>, content_
     others.sort_by_key(|app| app.display_name().to_lowercase());
 
     let dialog = adw::Dialog::builder()
-        .title("Öffnen mit")
+        .title(tr!("Open with"))
         .content_width(420)
         .content_height(560)
         .build();
     let page = adw::PreferencesPage::new();
     let remember = adw::SwitchRow::builder()
-        .title(format!("Immer für „{description}“ verwenden"))
+        .title(tr!("Always use for “{}”", description))
         .build();
     let options = adw::PreferencesGroup::new();
     options.add(&remember);
@@ -231,8 +232,8 @@ pub fn open_with(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>, content_
         page.add(&group);
     };
     apps.truncate(32);
-    add_group("Empfohlen", &apps);
-    add_group("Alle Anwendungen", &others);
+    add_group(&tr!("Recommended"), &apps);
+    add_group(&tr!("All applications"), &others);
 
     let view = adw::ToolbarView::new();
     view.add_top_bar(&adw::HeaderBar::new());
@@ -267,7 +268,7 @@ fn permissions(mode: u32) -> String {
 /// Properties of one file or folder, or a summary of several.
 pub fn properties(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>) {
     let dialog = adw::Dialog::builder()
-        .title("Eigenschaften")
+        .title(tr!("Properties"))
         .content_width(460)
         .content_height(if files.len() == 1 { 620 } else { 260 })
         .build();
@@ -281,7 +282,7 @@ pub fn properties(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>) {
     view.set_content(Some(&page));
     dialog.set_child(Some(&view));
 
-    let size_row = row("Größe", "wird berechnet …");
+    let size_row = row(&tr!("Size"), &tr!("being calculated …"));
     let cancel = gio::Cancellable::new();
     dialog.connect_closed({
         let cancel = cancel.clone();
@@ -301,7 +302,7 @@ pub fn properties(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>) {
                 )
                 .await
             else {
-                group.add(&row("Fehler", "Keine Informationen verfügbar"));
+                group.add(&row(&tr!("Error"), &tr!("No information available")));
                 return;
             };
             let icon = gtk::Image::from_gicon(&item::icon(&info));
@@ -310,33 +311,33 @@ pub fn properties(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>) {
             group.set_title(&item::name(&info));
             group.set_description(Some(&item::type_text(&info)));
             group.add(&row(
-                "Ort",
+                &tr!("Location"),
                 &file.parent().map(|p| item::location_text(&p)).unwrap_or_default(),
             ));
             if info.is_symlink() {
                 if let Some(target) = info.symlink_target() {
-                    group.add(&row("Verknüpfung auf", &target.display().to_string()));
+                    group.add(&row(&tr!("Link to"), &target.display().to_string()));
                 }
             }
             group.add(&size_row);
-            group.add(&row("Geändert", &item::date_text(info.modification_date_time())));
+            group.add(&row(&tr!("Modified"), &item::date_text(info.modification_date_time())));
             if info.has_attribute("time::access") {
                 let accessed = glib::DateTime::from_unix_local(info.attribute_uint64("time::access") as i64).ok();
-                group.add(&row("Letzter Zugriff", &item::date_text(accessed)));
+                group.add(&row(&tr!("Last opened"), &item::date_text(accessed)));
             }
             if info.has_attribute("unix::mode") {
                 let mode = info.attribute_uint32("unix::mode");
                 let owner = info.attribute_string("owner::user").unwrap_or_default();
                 let owner_group = info.attribute_string("owner::group").unwrap_or_default();
                 group.add(&row(
-                    "Berechtigungen",
+                    &tr!("Permissions"),
                     &format!("{} · {owner}:{owner_group}", permissions(mode)),
                 ));
                 if info.file_type() == gio::FileType::Regular
                     && info.boolean("access::can-write")
                 {
                     let executable = adw::SwitchRow::builder()
-                        .title("Als Programm ausführbar")
+                        .title(tr!("Executable as a program"))
                         .active(mode & 0o111 != 0)
                         .build();
                     let file = file.clone();
@@ -361,7 +362,7 @@ pub fn properties(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>) {
             }
         });
     } else {
-        group.set_title(&format!("{} Objekte", files.len()));
+        group.set_title(&tr!("{} items", files.len()));
         group.add(&size_row);
     }
 
@@ -370,7 +371,7 @@ pub fn properties(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>) {
         if let Ok((bytes, file_count, folder_count)) = task.await {
             let mut text = glib::format_size(bytes).to_string();
             if folder_count > 0 || file_count > 1 {
-                text.push_str(&format!(" · {file_count} Dateien, {folder_count} Ordner"));
+                text.push_str(&tr!(" · {} files, {} folders", file_count, folder_count));
             }
             size_row.set_subtitle(&text);
         }
@@ -382,9 +383,9 @@ pub fn properties(parent: &impl IsA<gtk::Widget>, files: Vec<gio::File>) {
 pub fn preferences(parent: &impl IsA<gtk::Widget>, settings: &Shared) {
     let config = settings.get();
     let dialog = adw::PreferencesDialog::new();
-    dialog.set_title("Einstellungen");
+    dialog.set_title(&tr!("Preferences"));
     let page = adw::PreferencesPage::builder()
-        .title("Allgemein")
+        .title(tr!("General"))
         .icon_name("preferences-system-symbolic")
         .build();
 
@@ -403,29 +404,29 @@ pub fn preferences(parent: &impl IsA<gtk::Widget>, settings: &Shared) {
             .build()
     };
 
-    let view_group = adw::PreferencesGroup::builder().title("Ansicht").build();
-    let view = combo("Standardansicht", &["Raster", "Liste"], (config.view == View::List) as u32);
+    let view_group = adw::PreferencesGroup::builder().title(tr!("View")).build();
+    let view = combo(&tr!("Default view"), &[&tr!("Grid"), &tr!("List")], (config.view == View::List) as u32);
     let sort_keys = [SortKey::Name, SortKey::Size, SortKey::Type, SortKey::Modified];
     let sort = combo(
-        "Sortieren nach",
-        &["Name", "Größe", "Typ", "Änderungsdatum"],
+        &tr!("Sort by"),
+        &[&tr!("Name"), &tr!("Size"), &tr!("Type"), &tr!("Modified")],
         sort_keys.iter().position(|k| *k == config.sort).unwrap_or(0) as u32,
     );
-    let descending = switch("Absteigend sortieren", "", config.descending);
-    let folders_first = switch("Ordner zuerst", "", config.folders_first);
-    let hidden = switch("Versteckte Dateien anzeigen", "Strg+H", config.show_hidden);
-    let zoom = combo("Symbolgröße", &["Klein", "Mittel", "Groß", "Sehr groß"], config.zoom.min(MAX_ZOOM));
+    let descending = switch(&tr!("Sort descending"), "", config.descending);
+    let folders_first = switch(&tr!("Folders first"), "", config.folders_first);
+    let hidden = switch(&tr!("Show hidden files"), &tr!("Ctrl+H"), config.show_hidden);
+    let zoom = combo(&tr!("Icon size"), &[&tr!("Small"), &tr!("Medium"), &tr!("Large"), &tr!("Very large")], config.zoom.min(MAX_ZOOM));
     for row in [view.upcast_ref::<gtk::Widget>(), sort.upcast_ref(), descending.upcast_ref(), folders_first.upcast_ref(), hidden.upcast_ref(), zoom.upcast_ref()] {
         view_group.add(row);
     }
     page.add(&view_group);
 
-    let behaviour = adw::PreferencesGroup::builder().title("Verhalten").build();
-    let single = switch("Mit einem Klick öffnen", "Sonst mit Doppelklick", config.single_click);
-    let confirm_trash = switch("Vor dem Papierkorb fragen", "Verschieben lässt sich auch rückgängig machen", config.confirm_trash);
+    let behaviour = adw::PreferencesGroup::builder().title(tr!("Behaviour")).build();
+    let single = switch(&tr!("Open with a single click"), &tr!("Otherwise with a double click"), config.single_click);
+    let confirm_trash = switch(&tr!("Ask before moving to the trash"), &tr!("Moving to the trash can also be undone"), config.confirm_trash);
     let thumbnails = combo(
-        "Vorschaubilder",
-        &["Nur lokale Dateien", "Alle Dateien (auch Netzwerk)", "Aus"],
+        &tr!("Thumbnails"),
+        &[&tr!("Only local files"), &tr!("All files (also network)"), &tr!("Off")],
         match config.thumbnails {
             Thumbnails::Local => 0,
             Thumbnails::All => 1,
@@ -433,12 +434,12 @@ pub fn preferences(parent: &impl IsA<gtk::Widget>, settings: &Shared) {
         },
     );
     let terminal = adw::EntryRow::builder()
-        .title("Terminal (Befehl)")
+        .title(tr!("Terminal (command)"))
         .text(&config.terminal)
         .show_apply_button(true)
         .build();
     let start = adw::EntryRow::builder()
-        .title("Startordner (leer = persönlicher Ordner)")
+        .title(tr!("Start folder (empty = home)"))
         .text(&config.start_folder)
         .show_apply_button(true)
         .build();
@@ -448,13 +449,13 @@ pub fn preferences(parent: &impl IsA<gtk::Widget>, settings: &Shared) {
     page.add(&behaviour);
 
     let network = adw::PreferencesGroup::builder()
-        .title("Netzwerk")
-        .description("Netzwerkfreigaben laufen über GVfs. Fehlende Protokolle kommen mit den Paketen gvfs-smb (Windows, Samba), gvfs-nfs, gvfs-afp, gvfs-mtp (Smartphones) und gvfs-dnssd (Netzwerk durchsuchen).")
+        .title(tr!("Network"))
+        .description(tr!("Network shares work through GVfs. Missing protocols come with the packages gvfs-smb (Windows, Samba), gvfs-nfs, gvfs-afp, gvfs-mtp (phones) and gvfs-dnssd (browse the network)."))
         .build();
     let schemes = gio::Vfs::default().supported_uri_schemes();
     let mut names: Vec<String> = schemes.iter().map(|s| s.to_string()).collect();
     names.sort();
-    network.add(&row("Verfügbare Protokolle", &names.join(", ")));
+    network.add(&row(&tr!("Available protocols"), &names.join(", ")));
     page.add(&network);
     dialog.add(&page);
     crate::APPEARANCE.with(|a| {

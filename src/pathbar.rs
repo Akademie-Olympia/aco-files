@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use aco_common::tr;
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
 
@@ -32,7 +33,7 @@ impl PathBar {
         scroller.hadjustment().connect_page_size_notify(scroll_to_current);
         let entry = gtk::Entry::builder()
             .hexpand(true)
-            .placeholder_text("Ort, z. B. ~/Dokumente, /etc, smb://server/freigabe, sftp://host/")
+            .placeholder_text(tr!("Location, e.g. ~/Documents, /etc, smb://server/share, sftp://host/"))
             .input_purpose(gtk::InputPurpose::Url)
             .build();
         let root = gtk::Stack::builder()
@@ -157,14 +158,14 @@ fn scroll_to_current(adjustment: &gtk::Adjustment) {
 
 fn level_label(file: &gio::File, at_home: bool) -> String {
     if at_home {
-        return "Persönlicher Ordner".into();
+        return tr!("Home");
     }
     if file.parent().is_none() {
         return match file.uri_scheme().as_deref() {
-            Some("file") => "Rechner".into(),
-            Some("trash") => "Papierkorb".into(),
-            Some("recent") => "Zuletzt verwendet".into(),
-            Some("network") => "Netzwerk".into(),
+            Some("file") => tr!("Computer"),
+            Some("trash") => tr!("Trash"),
+            Some("recent") => tr!("Recent"),
+            Some("network") => tr!("Network"),
             _ => glib::Uri::parse(&file.uri(), glib::UriFlags::NONE)
                 .ok()
                 .and_then(|uri| uri.host().map(|h| h.to_string()))

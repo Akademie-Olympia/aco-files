@@ -87,7 +87,7 @@ pub fn restore(original: &Path) -> Option<std::io::Result<()>> {
     if std::fs::symlink_metadata(original).is_ok() {
         return Some(Err(std::io::Error::new(
             std::io::ErrorKind::AlreadyExists,
-            "an dieser Stelle gibt es schon eine Datei",
+            "a file already exists at this place",
         )));
     }
     if let Some(parent) = original.parent() {

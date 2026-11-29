@@ -5,9 +5,11 @@
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
+use aco_common::tr;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
+use crate::archive;
 use crate::dialogs;
 use crate::item;
 use crate::ops::{Conflict, Kind, Ops, Progress};
@@ -93,7 +95,7 @@ impl Window {
         let config = settings.get();
         let window = adw::ApplicationWindow::builder()
             .application(app)
-            .title("Dateien")
+            .title(tr!("Files"))
             .default_width(1100)
             .default_height(700)
             .width_request(360)
@@ -105,26 +107,26 @@ impl Window {
         let tabs = adw::TabView::new();
         let tab_bar = adw::TabBar::builder().view(&tabs).autohide(true).build();
         let ops = Ops::new();
-        let back = aco_common::icon_button("go-previous-symbolic", "Zurück (Alt+Links)");
-        let forward = aco_common::icon_button("go-next-symbolic", "Vor (Alt+Rechts)");
+        let back = aco_common::icon_button("go-previous-symbolic", &tr!("Back (Alt+Left)"));
+        let forward = aco_common::icon_button("go-next-symbolic", &tr!("Forward (Alt+Right)"));
         back.set_action_name(Some("win.back"));
         forward.set_action_name(Some("win.forward"));
-        let up = aco_common::icon_button("go-up-symbolic", "Übergeordneter Ordner (Alt+Hoch)");
+        let up = aco_common::icon_button("go-up-symbolic", &tr!("Parent folder (Alt+Up)"));
         up.set_action_name(Some("win.up"));
         let edit_location =
-            aco_common::icon_button("document-edit-symbolic", "Adresse eingeben (Strg+L)");
+            aco_common::icon_button("document-edit-symbolic", &tr!("Type an address (Ctrl+L)"));
         edit_location.set_action_name(Some("win.location"));
-        let view_button = aco_common::icon_button("view-list-symbolic", "Ansicht wechseln (Strg+1 / Strg+2)");
+        let view_button = aco_common::icon_button("view-list-symbolic", &tr!("Switch the view (Ctrl+1 / Ctrl+2)"));
         view_button.set_action_name(Some("win.toggle-view"));
         let search_toggle = gtk::ToggleButton::builder()
             .icon_name("system-search-symbolic")
-            .tooltip_text("Suchen (Strg+F)")
+            .tooltip_text(tr!("Search (Ctrl+F)"))
             .build();
         let menu = gtk::MenuButton::builder()
             .icon_name("open-menu-symbolic")
             .menu_model(&primary_menu())
             .primary(true)
-            .tooltip_text("Hauptmenü")
+            .tooltip_text(tr!("Main menu"))
             .build();
 
         let split = adw::OverlaySplitView::builder()
@@ -134,7 +136,7 @@ impl Window {
             .build();
         let sidebar_toggle = gtk::ToggleButton::builder()
             .icon_name("sidebar-show-symbolic")
-            .tooltip_text("Seitenleiste (F9)")
+            .tooltip_text(tr!("Sidebar (F9)"))
             .build();
         split
             .bind_property("show-sidebar", &sidebar_toggle, "active")
@@ -154,45 +156,45 @@ impl Window {
         let pathbar = PathBar::new(navigate.clone());
         let sidebar = Sidebar::new(navigate);
 
+        // One slim bar: navigation, the path (it fills the middle), then search,
+        // view, new and the menu.
         let header = adw::HeaderBar::builder()
-            .css_classes(["aco-titlebar"])
-            .title_widget(&adw::WindowTitle::new("Dateien", ""))
+            .css_classes(["aco-titlebar", "aco-files-header"])
+            .centering_policy(adw::CenteringPolicy::Loose)
             .build();
         let new_items = gio::Menu::new();
-        new_items.append(Some("Neuer Ordner …"), Some("win.new-folder"));
-        new_items.append(Some("Neue Datei …"), Some("win.new-file"));
-        new_items.append(Some("Neuer Tab"), Some("win.new-tab"));
+        new_items.append(Some(&tr!("New folder …")), Some("win.new-folder"));
+        new_items.append(Some(&tr!("New empty file …")), Some("win.new-file"));
+        new_items.append(Some(&tr!("New tab")), Some("win.new-tab"));
         let create = gtk::MenuButton::builder()
             .icon_name("list-add-symbolic")
-            .css_classes(["aco-primary"])
-            .tooltip_text("Neu: Ordner, Datei oder Tab")
+            .tooltip_text(tr!("New folder, file or tab"))
             .menu_model(&new_items)
             .build();
-        header.pack_start(&sidebar_toggle);
-        header.pack_start(&create);
-        header.pack_end(&menu);
-        header.pack_end(&search_toggle);
-
-        let address = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        let address = gtk::Box::new(gtk::Orientation::Horizontal, 2);
         address.add_css_class("aco-address");
         address.set_hexpand(true);
         address.append(&pathbar.root);
         address.append(&edit_location);
-        let navigation = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        navigation.add_css_class("aco-commandbar");
+        let navigation = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         navigation.append(&back);
         navigation.append(&forward);
         navigation.append(&up);
-        navigation.append(&address);
-        navigation.append(&view_button);
+        header.pack_start(&sidebar_toggle);
+        header.pack_start(&navigation);
+        header.set_title_widget(Some(&address));
+        header.pack_end(&menu);
+        header.pack_end(&create);
+        header.pack_end(&view_button);
+        header.pack_end(&search_toggle);
 
         let search_entry = gtk::SearchEntry::builder()
-            .placeholder_text("In diesem Ordner filtern")
+            .placeholder_text(tr!("Filter this folder"))
             .hexpand(true)
             .build();
         let recursive = gtk::ToggleButton::builder()
-            .label("Unterordner")
-            .tooltip_text("Auch alle Unterordner durchsuchen")
+            .label(tr!("Subfolders"))
+            .tooltip_text(tr!("Also search all subfolders"))
             .build();
         let search_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         search_box.append(&search_entry);
@@ -234,7 +236,6 @@ impl Window {
         split.set_content(Some(&content));
         let layout = adw::ToolbarView::new();
         layout.add_top_bar(&header);
-        layout.add_top_bar(&navigation);
         layout.set_content(Some(&aco_common::toast_overlay(&split)));
         window.set_content(Some(&layout));
 
@@ -441,17 +442,17 @@ impl Window {
         if location_changed {
             self.pathbar.set_location(&location);
             self.sidebar.select(&location);
-            self.window.set_title(Some(&format!("{} – Dateien", title(&location))));
+            self.window.set_title(Some(&tr!("{} – Files", title(&location))));
             self.update_free_space(&location);
         }
         let (folders, files, selected, bytes) = pane.counts();
         let mut text = if pane.is_searching() {
-            format!("{} Treffer", folders + files)
+            counted("{} match", "{} matches", u64::from(folders + files))
         } else {
-            format!("{folders} Ordner, {files} Dateien")
+            format!("{}, {}", counted("{} folder", "{} folders", u64::from(folders)), counted("{} file", "{} files", u64::from(files)))
         };
         if selected > 0 {
-            text.push_str(&format!(" · {selected} ausgewählt"));
+            text.push_str(&tr!(" · {} selected", selected));
             if bytes > 0 {
                 text.push_str(&format!(" ({})", glib::format_size(bytes)));
             }
@@ -470,7 +471,7 @@ impl Window {
             {
                 if info.has_attribute("filesystem::free") {
                     let free = info.attribute_uint64("filesystem::free");
-                    label.set_text(&format!("{} frei", glib::format_size(free)));
+                    label.set_text(&tr!("{} free", glib::format_size(free)));
                 }
             }
         });
@@ -478,6 +479,54 @@ impl Window {
 
     fn toast(&self, text: &str) {
         aco_common::toast(&self.tabs, text);
+    }
+
+    /// The local folder and the names of the selection, for packing.
+    fn archive_input(&self, pane: &Rc<Pane>) -> Option<(std::path::PathBuf, Vec<String>)> {
+        let Some(dir) = pane.location().path() else {
+            self.toast(&tr!("Archives can only be created in local folders"));
+            return None;
+        };
+        let names: Vec<String> = pane
+            .selected_files()
+            .iter()
+            .filter_map(|f| f.basename())
+            .map(|n| n.to_string_lossy().into_owned())
+            .collect();
+        (!names.is_empty()).then_some((dir, names))
+    }
+
+    fn compress(&self, pane: &Rc<Pane>, dir: std::path::PathBuf, names: Vec<String>, name: String, format: archive::Format) {
+        let (weak, pane) = (self.me.clone(), pane.clone());
+        let shown = name.clone();
+        self.ops.compress(dir, names, name, format, move |result| match result {
+            Ok(()) => pane.reveal(&shown),
+            Err(message) => {
+                if let Some(window) = weak.upgrade() {
+                    window.toast(&message);
+                }
+            }
+        });
+    }
+
+    /// Unpack the selected archives into the local folder `into`.
+    fn extract_selected(&self, pane: &Rc<Pane>, into: std::path::PathBuf) {
+        let here = pane.location().path().as_deref() == Some(into.as_path());
+        for info in pane.selected().iter().filter(|i| item::is_archive(i)) {
+            let Some(source) = item::file(info).and_then(|f| f.path()) else {
+                self.toast(&tr!("Archives can only be unpacked in local folders"));
+                continue;
+            };
+            let (weak, pane, into) = (self.me.clone(), pane.clone(), into.clone());
+            self.ops.extract(source, into.clone(), move |result| {
+                let Some(window) = weak.upgrade() else { return };
+                match result {
+                    Ok(name) if here => pane.reveal(&name),
+                    Ok(name) => window.toast(&tr!("Unpacked to {}", item::location_text(&gio::File::for_path(into.join(name))))),
+                    Err(message) => window.toast(&message),
+                }
+            });
+        }
     }
 
     // ---- actions ------------------------------------------------------------
@@ -496,6 +545,36 @@ impl Window {
         self.add(name, accels, move |window| {
             if let Some(pane) = window.pane() {
                 run(window, &pane);
+            }
+        });
+    }
+
+    /// An action with a text parameter (`win.name::value` in menus), run with the current pane.
+    fn add_with_text(&self, name: &str, run: impl Fn(&Rc<Window>, &Rc<Pane>, String) + 'static) {
+        let action = gio::SimpleAction::new(name, Some(glib::VariantTy::STRING));
+        let weak = self.me.clone();
+        action.connect_activate(move |_, parameter| {
+            let (Some(window), Some(value)) = (weak.upgrade(), parameter.and_then(|p| p.get::<String>())) else {
+                return;
+            };
+            if let Some(pane) = window.pane() {
+                run(&window, &pane, value);
+            }
+        });
+        self.window.add_action(&action);
+    }
+
+    /// Ask for a folder (for "Move to", "Copy to", "Unpack to").
+    fn choose_folder(&self, title: &str, accept: &str, start: &gio::File, chosen: impl FnOnce(gio::File) + 'static) {
+        let dialog = gtk::FileDialog::builder()
+            .title(title)
+            .accept_label(accept)
+            .modal(true)
+            .initial_folder(start)
+            .build();
+        dialog.select_folder(Some(&self.window), gio::Cancellable::NONE, move |result| {
+            if let Ok(folder) = result {
+                chosen(folder);
             }
         });
     }
@@ -576,7 +655,7 @@ impl Window {
         });
         self.add("about", &[], |w| {
             let about = adw::AboutDialog::builder()
-                .application_name("Dateien")
+                .application_name(tr!("Files"))
                 .application_icon("system-file-manager")
                 .developer_name("Akademie Olympia")
                 .version(env!("CARGO_PKG_VERSION"))
@@ -657,14 +736,14 @@ impl Window {
             let files = pane.selected_files();
             if !files.is_empty() {
                 clip::put(&w.window, &files, false);
-                w.toast(&format!("{} Objekt(e) kopiert", files.len()));
+                w.toast(&counted("{} item copied to the clipboard", "{} items copied to the clipboard", files.len() as u64));
             }
         });
         self.add_pane("cut", &[], |w, pane| {
             let files = pane.selected_files();
             if !files.is_empty() {
                 clip::put(&w.window, &files, true);
-                w.toast(&format!("{} Objekt(e) ausgeschnitten", files.len()));
+                w.toast(&counted("{} item cut", "{} items cut", files.len() as u64));
             }
         });
         self.add_pane("paste", &[], |w, pane| w.paste(pane.location()));
@@ -708,8 +787,8 @@ impl Window {
                 w.delete(files, next);
             } else if w.settings.get().confirm_trash {
                 let weak = w.me.clone();
-                let body = format!("{} Objekt(e) in den Papierkorb verschieben?", files.len());
-                dialogs::confirm(&w.window, "In den Papierkorb", &body, "Verschieben", move || {
+                let body = counted("Move {} item to the trash?", "Move {} items to the trash?", files.len() as u64);
+                dialogs::confirm(&w.window, &tr!("Move to the trash"), &body, &tr!("Move"), move || {
                     if let Some(window) = weak.upgrade() {
                         window.trash(files.clone(), next.clone());
                     }
@@ -728,7 +807,7 @@ impl Window {
             let selected = pane.selected();
             let [info] = selected.as_slice() else {
                 if selected.len() > 1 {
-                    w.toast("Bitte genau ein Objekt zum Umbenennen auswählen");
+                    w.toast(&tr!("Select exactly one item to rename"));
                 }
                 return;
             };
@@ -736,7 +815,7 @@ impl Window {
             let name = info.name().to_string_lossy().into_owned();
             let (weak, pane) = (w.me.clone(), pane.clone());
             let initial = name.clone();
-            dialogs::ask_name(&w.window, "Umbenennen", "Umbenennen", &initial, pane.location(), Some(name.clone()), move |new| {
+            dialogs::ask_name(&w.window, &tr!("Rename"), &tr!("Rename"), &initial, pane.location(), Some(name.clone()), move |new| {
                 if new == name {
                     return;
                 }
@@ -752,9 +831,9 @@ impl Window {
         });
         self.add_pane("new-folder", &["<Control><Shift>n"], |w, pane| {
             let dir = pane.location();
-            let initial = item::free_name(&dir, "Neuer Ordner");
+            let initial = item::free_name(&dir, &tr!("New folder"));
             let (weak, pane) = (w.me.clone(), pane.clone());
-            dialogs::ask_name(&w.window, "Neuer Ordner", "Erstellen", &initial, dir.clone(), None, move |name| {
+            dialogs::ask_name(&w.window, &tr!("New folder"), &tr!("Create"), &initial, dir.clone(), None, move |name| {
                 match dir.child(&name).make_directory(gio::Cancellable::NONE) {
                     Ok(()) => pane.reveal(&name),
                     Err(err) => {
@@ -767,9 +846,9 @@ impl Window {
         });
         self.add_pane("new-file", &["<Control><Alt>n"], |w, pane| {
             let dir = pane.location();
-            let initial = item::free_name(&dir, "Neue Datei.txt");
+            let initial = item::free_name(&dir, &tr!("New file.txt"));
             let (weak, pane) = (w.me.clone(), pane.clone());
-            dialogs::ask_name(&w.window, "Neue Datei", "Erstellen", &initial, dir.clone(), None, move |name| {
+            dialogs::ask_name(&w.window, &tr!("New file"), &tr!("Create"), &initial, dir.clone(), None, move |name| {
                 match dir.child(&name).create(gio::FileCreateFlags::PRIVATE, gio::Cancellable::NONE) {
                     Ok(_) => pane.reveal(&name),
                     Err(err) => {
@@ -803,7 +882,7 @@ impl Window {
             }
             let text: Vec<String> = files.iter().map(|f| f.parse_name().to_string()).collect();
             clip::put_text(&w.window, &text.join("\n"));
-            w.toast("Pfad kopiert");
+            w.toast(&tr!("Path copied"));
         });
         self.add_pane("bookmark", &["<Control>b"], |w, pane| {
             let selected = pane.selected();
@@ -813,63 +892,85 @@ impl Window {
             }
             .unwrap_or_else(|| pane.location());
             sidebar::add_bookmark(&target);
-            w.toast(&format!("„{}“ zu den Lesezeichen hinzugefügt", title(&target)));
+            w.toast(&tr!("“{}” added to the bookmarks", title(&target)));
         });
         self.add_pane("compress", &[], |w, pane| {
-            let files = pane.selected_files();
-            let Some(dir) = pane.location().path() else {
-                w.toast("Archive lassen sich nur in lokalen Ordnern erstellen");
+            let Some((dir, names)) = w.archive_input(pane) else { return };
+            let initial = archive::free_name(&dir, &format!("{}.zip", archive_stem(&dir, &names)));
+            let (weak, pane) = (w.me.clone(), pane.clone());
+            let title = tr!("Compress (.zip, .tar.gz, .tar.xz, .tar.zst, .7z)");
+            dialogs::ask_name(&w.window, &title, &tr!("Create"), &initial, pane.location(), None, move |name| {
+                let Some(window) = weak.upgrade() else { return };
+                let (name, format) = match archive::Format::from_name(&name) {
+                    Some(format) => (name, format),
+                    None => (format!("{name}.zip"), archive::Format::Zip),
+                };
+                window.compress(&pane, dir.clone(), names.clone(), name, format);
+            });
+        });
+        // The Compress submenu: "Project.zip", "Project.tar.gz", … without asking.
+        self.add_with_text("compress-as", |w, pane, id| {
+            let (Some((dir, names)), Some(format)) = (w.archive_input(pane), archive::Format::from_id(&id)) else {
                 return;
             };
-            let names: Vec<String> = files
-                .iter()
-                .filter_map(|f| f.basename())
-                .map(|n| n.to_string_lossy().into_owned())
-                .collect();
-            if names.is_empty() {
-                return;
+            let name = archive::free_name(&dir, &format!("{}.{}", archive_stem(&dir, &names), format.id()));
+            w.compress(pane, dir, names, name, format);
+        });
+        self.add_pane("extract", &[], |w, pane| {
+            if let Some(dir) = pane.location().path() {
+                w.extract_selected(pane, dir);
+            } else {
+                w.toast(&tr!("Archives can only be unpacked in local folders"));
             }
-            let stem = if names.len() == 1 { names[0].clone() } else { "Archiv".into() };
-            let initial = item::free_name(&pane.location(), &format!("{stem}.zip"));
-            let (weak, pane) = (w.me.clone(), pane.clone());
-            dialogs::ask_name(&w.window, "Komprimieren (.zip, .tar.gz, .tar.xz, .7z)", "Erstellen", &initial, pane.location(), None, move |archive| {
-                let Some(window) = weak.upgrade() else { return };
-                let (weak, pane) = (window.me.clone(), pane.clone());
-                window.ops.compress(dir.clone(), names.clone(), archive.clone(), move |result| {
-                    match result {
-                        Ok(()) => pane.reveal(&archive),
-                        Err(message) => {
-                            if let Some(window) = weak.upgrade() {
-                                window.toast(&message);
-                            }
-                        }
+        });
+        self.add_pane("extract-to", &[], |w, pane| {
+            let (weak, pane2) = (w.me.clone(), pane.clone());
+            w.choose_folder(&tr!("Unpack to"), &tr!("Unpack here"), &pane.location(), move |folder| {
+                match (weak.upgrade(), folder.path()) {
+                    (Some(window), Some(dir)) => window.extract_selected(&pane2, dir),
+                    (Some(window), None) => window.toast(&tr!("Archives can only be unpacked in local folders")),
+                    _ => {}
+                }
+            });
+        });
+        for (name, kind, title, accept) in [
+            ("move-to", Kind::Move, tr!("Move to"), tr!("Move here")),
+            ("copy-to", Kind::Copy, tr!("Copy to"), tr!("Copy here")),
+        ] {
+            self.add_pane(name, &[], move |w, pane| {
+                let files = pane.selected_files();
+                if files.is_empty() {
+                    return;
+                }
+                let weak = w.me.clone();
+                w.choose_folder(&title, &accept, &pane.location(), move |folder| {
+                    if let Some(window) = weak.upgrade() {
+                        window.transfer(kind, files.clone(), folder, false);
                     }
                 });
             });
-        });
-        self.add_pane("extract", &[], |w, pane| {
-            let selected = pane.selected();
-            let [info] = selected.as_slice() else { return };
-            let (Some(archive), Some(dir)) = (item::file(info).and_then(|f| f.path()), pane.location().path()) else {
-                w.toast("Archive lassen sich nur in lokalen Ordnern entpacken");
+        }
+        // "Open with ▸ <app>" from the item menu.
+        self.add_with_text("open-with-app", |w, pane, id| {
+            let Some(app) = gio::AppInfo::all().into_iter().find(|a| a.id().as_deref() == Some(id.as_str())) else {
                 return;
             };
-            let name = info.name().to_string_lossy().into_owned();
-            let stem = name
-                .find(".tar.")
-                .or_else(|| name.rfind('.').filter(|&i| i > 0))
-                .map_or(name.as_str(), |i| &name[..i])
-                .to_owned();
-            let folder = item::free_name(&pane.location(), &stem);
-            let (weak, pane) = (w.me.clone(), pane.clone());
-            w.ops.extract(archive, dir.join(&folder), move |result| match result {
-                Ok(()) => pane.reveal(&folder),
-                Err(message) => {
-                    if let Some(window) = weak.upgrade() {
-                        window.toast(&message);
-                    }
-                }
-            });
+            let files = pane.selected_files();
+            let context = WidgetExt::display(&w.window).app_launch_context();
+            if let Err(err) = app.launch(&files, Some(&context)) {
+                w.toast(err.message());
+            }
+        });
+        // "New ▸ <template>" from the folder menu (files in ~/Templates).
+        self.add_with_text("new-from-template", |w, pane, template| {
+            let source = gio::File::for_path(&template);
+            let Some(dir) = pane.location().path() else { return };
+            let name = source.basename().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let name = archive::free_name(&dir, &name);
+            match source.copy(&gio::File::for_path(dir.join(&name)), gio::FileCopyFlags::NONE, gio::Cancellable::NONE, None) {
+                Ok(()) => pane.reveal(&name),
+                Err(err) => w.toast(err.message()),
+            }
         });
         self.add_pane("restore", &[], |w, pane| {
             let items: Vec<(gio::File, std::path::PathBuf)> = pane
@@ -883,26 +984,26 @@ impl Window {
             let weak = w.me.clone();
             w.ops.restore(items, move |progress| {
                 if let Some(window) = weak.upgrade() {
-                    window.report(progress, "wiederhergestellt");
+                    window.report(progress, Done::Restored);
                 }
             });
         });
         self.add("undo", &[], |w| {
             let originals = w.last_trashed.take();
             if originals.is_empty() {
-                w.toast("Nichts zum Rückgängigmachen");
+                w.toast(&tr!("Nothing to undo"));
                 return;
             }
             w.undo_trash(originals);
         });
         self.add("empty-trash", &[], |w| {
             let weak = w.me.clone();
-            dialogs::confirm(&w.window, "Papierkorb leeren?", "Alle Objekte im Papierkorb werden endgültig gelöscht.", "Leeren", move || {
+            dialogs::confirm(&w.window, &tr!("Empty the trash?"), &tr!("Everything in the trash is deleted permanently."), &tr!("Empty"), move || {
                 let Some(window) = weak.upgrade() else { return };
                 let weak = window.me.clone();
                 window.ops.empty_trash(move |progress| {
                     if let Some(window) = weak.upgrade() {
-                        window.report(progress, "gelöscht");
+                        window.report(progress, Done::Deleted);
                     }
                 });
             });
@@ -920,7 +1021,7 @@ impl Window {
                     let kind = if cut { Kind::Move } else { Kind::Copy };
                     window.transfer(kind, files, dest, cut);
                 }
-                None => window.toast("Die Zwischenablage enthält keine Dateien"),
+                None => window.toast(&tr!("The clipboard holds no files")),
             }
         });
     }
@@ -947,8 +1048,7 @@ impl Window {
                     if from_cut && progress.errors.is_empty() {
                         clip::clear(&window.window);
                     }
-                    let verb = if kind == Kind::Copy { "kopiert" } else { "verschoben" };
-                    window.report(progress, verb);
+                    window.report(progress, if kind == Kind::Copy { Done::Copied } else { Done::Moved });
                 }
             });
         };
@@ -973,12 +1073,12 @@ impl Window {
             let Some(window) = weak.upgrade() else { return };
             window.select_next(next);
             if !progress.errors.is_empty() {
-                window.report(progress, "in den Papierkorb verschoben");
+                window.report(progress, Done::Trashed);
                 return;
             }
             let toast = adw::Toast::builder()
-                .title(format!("{} Objekt(e) in den Papierkorb verschoben", progress.items))
-                .button_label("Rückgängig")
+                .title(done_text(Done::Trashed, progress.items))
+                .button_label(tr!("Undo"))
                 .timeout(6)
                 .build();
             window.last_trashed.replace(progress.trashed.clone());
@@ -1005,40 +1105,40 @@ impl Window {
         let weak = self.me.clone();
         self.ops.undo_trash(originals, move |progress| {
             if let Some(window) = weak.upgrade() {
-                window.report(progress, "wiederhergestellt");
+                window.report(progress, Done::Restored);
             }
         });
     }
 
     fn delete(&self, files: Vec<gio::File>, next: Option<String>) {
         let body = if files.len() == 1 {
-            format!(
-                "„{}“ wird endgültig gelöscht und lässt sich nicht wiederherstellen.",
+            tr!(
+                "“{}” is deleted permanently and cannot be restored.",
                 files[0].basename().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
             )
         } else {
-            format!("{} Objekte werden endgültig gelöscht und lassen sich nicht wiederherstellen.", files.len())
+            tr!("{} items are deleted permanently and cannot be restored.", files.len())
         };
         let weak = self.me.clone();
-        dialogs::confirm(&self.window, "Endgültig löschen?", &body, "Löschen", move || {
+        dialogs::confirm(&self.window, &tr!("Delete permanently?"), &body, &tr!("Delete"), move || {
             let Some(window) = weak.upgrade() else { return };
             let weak = window.me.clone();
             let next = next.clone();
             window.ops.delete(files.clone(), move |progress| {
                 if let Some(window) = weak.upgrade() {
                     window.select_next(next);
-                    window.report(progress, "gelöscht");
+                    window.report(progress, Done::Deleted);
                 }
             });
         });
     }
 
     /// A toast with the result of an operation.
-    fn report(&self, progress: &Progress, verb: &str) {
+    fn report(&self, progress: &Progress, done: Done) {
         let text = match progress.errors.as_slice() {
-            [] => format!("{} Objekt(e) {verb}", progress.items),
+            [] => done_text(done, progress.items),
             [only] => only.clone(),
-            [first, rest @ ..] => format!("{first} (und {} weitere Fehler)", rest.len()),
+            [first, rest @ ..] => tr!("{} (and {} more errors)", first, rest.len()),
         };
         self.toast(&text);
     }
@@ -1046,14 +1146,14 @@ impl Window {
     /// The terminal from the settings in `dir` (started without a shell).
     fn open_terminal(&self, dir: &gio::File) {
         let Some(path) = dir.path() else {
-            self.toast("Ein Terminal lässt sich nur in lokalen Ordnern öffnen");
+            self.toast(&tr!("A terminal can only be opened in local folders"));
             return;
         };
         let command = self.settings.get().terminal;
         let argv = match glib::shell_parse_argv(&command) {
             Ok(argv) if !argv.is_empty() => argv,
             _ => {
-                self.toast("Ungültiger Terminal-Befehl in den Einstellungen");
+                self.toast(&tr!("The terminal command in the preferences is not valid"));
                 return;
             }
         };
@@ -1089,12 +1189,12 @@ impl Window {
 
 fn title(location: &gio::File) -> String {
     if location.equal(&gio::File::for_path(glib::home_dir())) {
-        return "Persönlicher Ordner".into();
+        return tr!("Home");
     }
     match location.uri_scheme().as_deref() {
-        Some("trash") if location.parent().is_none() => return "Papierkorb".into(),
-        Some("recent") => return "Zuletzt verwendet".into(),
-        Some("network") => return "Netzwerk".into(),
+        Some("trash") if location.parent().is_none() => return tr!("Trash"),
+        Some("recent") => return tr!("Recent"),
+        Some("network") => return tr!("Network"),
         _ => {}
     }
     location
@@ -1103,40 +1203,70 @@ fn title(location: &gio::File) -> String {
         .filter(|n| n != "/")
         .unwrap_or_else(|| {
             if location.is_native() {
-                "Rechner".into()
+                tr!("Computer")
             } else {
                 location.uri().to_string()
             }
         })
 }
 
+/// What an operation did, for its result message.
+#[derive(Clone, Copy)]
+enum Done {
+    Copied,
+    Moved,
+    Trashed,
+    Restored,
+    Deleted,
+}
+
+/// "1 file", "3 files" (translated with plural forms).
+fn counted(one: &str, many: &str, n: u64) -> String {
+    aco_common::i18n::fill(&aco_common::i18n::ntr(one, many, n), &[&n])
+}
+
+fn done_text(done: Done, n: u32) -> String {
+    match done {
+        Done::Copied => counted("{} item copied", "{} items copied", u64::from(n)),
+        Done::Moved => counted("{} item moved", "{} items moved", u64::from(n)),
+        Done::Trashed => counted("{} item moved to the trash", "{} items moved to the trash", u64::from(n)),
+        Done::Restored => counted("{} item restored", "{} items restored", u64::from(n)),
+        Done::Deleted => counted("{} item deleted", "{} items deleted", u64::from(n)),
+    }
+}
+
+/// The archive's name without ending: one file "notes" (from notes.txt), one
+/// folder its name, several items the name of the folder they are in.
+fn archive_stem(dir: &std::path::Path, names: &[String]) -> String {
+    match names {
+        [one] if dir.join(one).is_dir() => one.clone(),
+        [one] => std::path::Path::new(one)
+            .file_stem()
+            .map_or_else(|| one.clone(), |s| s.to_string_lossy().into_owned()),
+        _ => dir
+            .file_name()
+            .map_or_else(|| tr!("Archive"), |n| n.to_string_lossy().into_owned()),
+    }
+}
+
 fn primary_menu() -> gio::Menu {
     let menu = gio::Menu::new();
     let section = gio::Menu::new();
-    section.append(Some("Neues Fenster"), Some("win.new-window"));
-    section.append(Some("Neuer Tab"), Some("win.new-tab"));
+    section.append(Some(&tr!("New window")), Some("win.new-window"));
+    section.append(Some(&tr!("New tab")), Some("win.new-tab"));
     menu.append_section(None, &section);
 
     let view = gio::Menu::new();
-    view.append(Some("Raster"), Some("win.view::grid"));
-    view.append(Some("Liste"), Some("win.view::list"));
-    view.append(Some("Versteckte Dateien anzeigen"), Some("win.show-hidden"));
+    view.append(Some(&tr!("Grid")), Some("win.view::grid"));
+    view.append(Some(&tr!("List")), Some("win.view::list"));
+    view.append(Some(&tr!("Show hidden files")), Some("win.show-hidden"));
     menu.append_section(None, &view);
-
-    let sort = gio::Menu::new();
-    for (label, key) in [("Name", "name"), ("Größe", "size"), ("Typ", "type"), ("Änderungsdatum", "modified")] {
-        sort.append(Some(label), Some(&format!("win.sort::{key}")));
-    }
-    let order = gio::Menu::new();
-    order.append(Some("Absteigend"), Some("win.sort-descending"));
-    order.append(Some("Ordner zuerst"), Some("win.folders-first"));
-    sort.append_section(None, &order);
-    menu.append_submenu(Some("Sortieren"), &sort);
+    menu.append_submenu(Some(&tr!("Sort by")), &crate::pane::sort_menu());
 
     let more = gio::Menu::new();
-    more.append(Some("Mit Server verbinden …"), Some("win.connect"));
-    more.append(Some("Einstellungen"), Some("win.preferences"));
-    more.append(Some("Über Dateien"), Some("win.about"));
+    more.append(Some(&tr!("Connect to server …")), Some("win.connect"));
+    more.append(Some(&tr!("Preferences")), Some("win.preferences"));
+    more.append(Some(&tr!("About Files")), Some("win.about"));
     menu.append_section(None, &more);
     menu
 }

@@ -14,9 +14,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
+use aco_common::tr;
 use adw::prelude::*;
 use gtk::{gdk, gio, glib, graphene};
 
+use crate::archive;
 use crate::item;
 use crate::settings::{Config, Shared, SortKey, View};
 use crate::thumbs;
@@ -398,11 +400,7 @@ impl Pane {
             } else {
                 "folder-symbolic"
             }));
-            self.status.set_title(if searching {
-                "Keine Treffer"
-            } else {
-                "Dieser Ordner ist leer"
-            });
+            self.status.set_title(&if searching { tr!("No matches") } else { tr!("This folder is empty") });
             self.status.set_description(None);
             self.stack.set_visible_child_name("status");
             return;
@@ -422,7 +420,7 @@ impl Pane {
             return;
         }
         self.status.set_icon_name(Some("dialog-warning-symbolic"));
-        self.status.set_title("Ordner kann nicht geöffnet werden");
+        self.status.set_title(&tr!("The folder cannot be opened"));
         self.status.set_description(Some(error.message()));
         self.stack.set_visible_child_name("status");
         self.emit(Change::Contents);
@@ -431,7 +429,7 @@ impl Pane {
     /// Network locations: ask for credentials (GVfs), then load again.
     fn mount_and_reload(self: &Rc<Self>) {
         self.status.set_icon_name(Some("network-server-symbolic"));
-        self.status.set_title("Verbindung wird hergestellt …");
+        self.status.set_title(&tr!("Connecting …"));
         self.status.set_description(Some(&self.location().parse_name()));
         self.stack.set_visible_child_name("status");
         let window = self.root.root().and_downcast::<gtk::Window>();
@@ -448,7 +446,7 @@ impl Pane {
                     Err(err) if err.matches(gio::IOErrorEnum::AlreadyMounted) => pane.reload(),
                     Err(err) => {
                         pane.status.set_icon_name(Some("network-offline-symbolic"));
-                        pane.status.set_title("Verbindung fehlgeschlagen");
+                        pane.status.set_title(&tr!("The connection failed"));
                         pane.status.set_description(Some(err.message()));
                         pane.stack.set_visible_child_name("status");
                     }
@@ -767,7 +765,7 @@ impl Pane {
 
     fn context_menu(&self) -> gio::Menu {
         let menu = gio::Menu::new();
-        let section = |items: &[(&str, &str)]| {
+        let section = |items: &[(String, &str)]| {
             let part = gio::Menu::new();
             for (label, action) in items {
                 part.append(Some(label), Some(action));
@@ -777,77 +775,73 @@ impl Pane {
         let selected = self.selected();
         if self.in_trash() {
             if selected.is_empty() {
-                menu.append_section(None, &section(&[("Papierkorb leeren", "win.empty-trash")]));
+                menu.append_section(None, &section(&[(tr!("Empty the trash"), "win.empty-trash")]));
             } else {
                 menu.append_section(
                     None,
-                    &section(&[
-                        ("Wiederherstellen", "win.restore"),
-                        ("Endgültig löschen", "win.delete"),
-                    ]),
+                    &section(&[(tr!("Restore"), "win.restore"), (tr!("Delete permanently"), "win.delete")]),
                 );
-                menu.append_section(None, &section(&[("Eigenschaften", "win.properties")]));
+                menu.append_section(None, &section(&[(tr!("Properties"), "win.properties")]));
             }
             return menu;
         }
         if selected.is_empty() {
+            menu.append_section(None, &new_menu());
+            menu.append_section(None, &section(&[(tr!("Paste"), "win.paste"), (tr!("Select all"), "win.select-all")]));
+            menu.append_section(None, &view_menu());
             menu.append_section(
                 None,
                 &section(&[
-                    ("Neuer Ordner …", "win.new-folder"),
-                    ("Neue Datei …", "win.new-file"),
-                    ("Einfügen", "win.paste"),
-                ]),
-            );
-            menu.append_section(
-                None,
-                &section(&[
-                    ("Alles auswählen", "win.select-all"),
-                    ("Versteckte Dateien anzeigen", "win.show-hidden"),
-                    ("Zu Lesezeichen hinzufügen", "win.bookmark"),
-                ]),
-            );
-            menu.append_section(
-                None,
-                &section(&[
-                    ("Terminal hier öffnen", "win.terminal"),
-                    ("Aktualisieren", "win.reload"),
-                    ("Eigenschaften", "win.properties"),
+                    (tr!("Add to bookmarks"), "win.bookmark"),
+                    (tr!("Open a terminal here"), "win.terminal"),
+                    (tr!("Reload"), "win.reload"),
+                    (tr!("Properties"), "win.properties"),
                 ]),
             );
             return menu;
         }
+
         let folder = selected.len() == 1 && item::is_folder(&selected[0]);
-        let mut open = vec![("Öffnen", "win.open")];
+        let open = gio::Menu::new();
+        open.append(Some(&tr!("Open")), Some("win.open"));
         if folder {
-            open.push(("In neuem Tab öffnen", "win.open-tab"));
-        } else {
-            open.push(("Öffnen mit …", "win.open-with"));
+            open.append(Some(&tr!("Open in a new tab")), Some("win.open-tab"));
         }
-        menu.append_section(None, &section(&open));
-        let mut clipboard = vec![
-            ("Ausschneiden", "win.cut"),
-            ("Kopieren", "win.copy"),
-        ];
+        open.append_submenu(Some(&tr!("Open with")), &open_with_menu(&item::content_type(&selected[0])));
+        menu.append_section(None, &open);
+
+        let mut clipboard = vec![(tr!("Cut"), "win.cut"), (tr!("Copy"), "win.copy")];
         if folder {
-            clipboard.push(("In diesen Ordner einfügen", "win.paste-into"));
+            clipboard.push((tr!("Paste into this folder"), "win.paste-into"));
         }
-        clipboard.push(("Duplizieren", "win.duplicate"));
+        clipboard.push((tr!("Duplicate"), "win.duplicate"));
+        clipboard.push((tr!("Move to …"), "win.move-to"));
+        clipboard.push((tr!("Copy to …"), "win.copy-to"));
         menu.append_section(None, &section(&clipboard));
-        let mut edit = vec![("Umbenennen …", "win.rename")];
-        edit.push(("In den Papierkorb", "win.trash"));
-        edit.push(("Endgültig löschen", "win.delete"));
-        menu.append_section(None, &section(&edit));
-        let mut archive = vec![("Komprimieren …", "win.compress")];
-        if selected.len() == 1 && item::is_archive(&selected[0]) {
-            archive.push(("Hier entpacken", "win.extract"));
+
+        let edit = section(&[(tr!("Rename …"), "win.rename")]);
+        let compress = gio::Menu::new();
+        for format in archive::FORMATS {
+            compress.append(Some(&format.label()), Some(&format!("win.compress-as::{}", format.id())));
         }
-        menu.append_section(None, &section(&archive));
-        let mut more = vec![("Pfad kopieren", "win.copy-path")];
+        compress.append_section(None, &section(&[(tr!("Choose a name …"), "win.compress")]));
+        edit.append_submenu(Some(&tr!("Compress")), &compress);
+        if selected.iter().any(item::is_archive) {
+            edit.append(Some(&tr!("Unpack here")), Some("win.extract"));
+            edit.append(Some(&tr!("Unpack to …")), Some("win.extract-to"));
+        }
+        menu.append_section(None, &edit);
+
+        menu.append_section(
+            None,
+            &section(&[(tr!("Move to the trash"), "win.trash"), (tr!("Delete permanently"), "win.delete")]),
+        );
+        let mut more = vec![(tr!("Copy path"), "win.copy-path")];
         if folder {
-            more.push(("Terminal hier öffnen", "win.terminal"));
+            more.push((tr!("Add to bookmarks"), "win.bookmark"));
+            more.push((tr!("Open a terminal here"), "win.terminal"));
         }
-        more.push(("Eigenschaften", "win.properties"));
+        more.push((tr!("Properties"), "win.properties"));
         menu.append_section(None, &section(&more));
         menu
     }
@@ -879,6 +873,99 @@ impl Drop for Pane {
 }
 
 // ---- helpers ----------------------------------------------------------------
+
+/// "Open with ▸": the default app first, then the other suitable apps, then
+/// the full chooser (which can also make a choice the default).
+fn open_with_menu(content_type: &str) -> gio::Menu {
+    let menu = gio::Menu::new();
+    let default = gio::AppInfo::default_for_type(content_type, false);
+    let mut apps: Vec<gio::AppInfo> = default.iter().cloned().collect();
+    for app in gio::AppInfo::recommended_for_type(content_type) {
+        if !apps.iter().any(|a| a.equal(&app)) && app.should_show() {
+            apps.push(app);
+        }
+    }
+    let list = gio::Menu::new();
+    for app in apps.iter().take(8) {
+        let Some(id) = app.id() else { continue };
+        let item = gio::MenuItem::new(Some(&app.display_name()), None);
+        item.set_action_and_target_value(Some("win.open-with-app"), Some(&id.to_variant()));
+        if let Some(icon) = app.icon() {
+            item.set_icon(&icon);
+        }
+        list.append_item(&item);
+    }
+    menu.append_section(None, &list);
+    let other = gio::Menu::new();
+    other.append(Some(&tr!("Other application …")), Some("win.open-with"));
+    menu.append_section(None, &other);
+    menu
+}
+
+/// "New ▸": folder, empty file and the files in ~/Templates.
+fn new_menu() -> gio::Menu {
+    let menu = gio::Menu::new();
+    let items = gio::Menu::new();
+    items.append(Some(&tr!("Folder …")), Some("win.new-folder"));
+    items.append(Some(&tr!("Empty file …")), Some("win.new-file"));
+    // The XDG templates folder; ~/Templates when xdg-user-dirs is not set up.
+    let templates = glib::user_special_dir(glib::UserDirectory::Templates)
+        .filter(|dir| *dir != glib::home_dir())
+        .or_else(|| Some(glib::home_dir().join("Templates")).filter(|d| d.is_dir()))
+        .and_then(|dir| std::fs::read_dir(dir).ok())
+        .map(|entries| {
+            let mut files: Vec<std::path::PathBuf> = entries
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.is_file() && !p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.')))
+                .collect();
+            files.sort();
+            files.truncate(20);
+            files
+        })
+        .unwrap_or_default();
+    if !templates.is_empty() {
+        let section = gio::Menu::new();
+        for path in templates {
+            let label = path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let item = gio::MenuItem::new(Some(&label), None);
+            item.set_action_and_target_value(
+                Some("win.new-from-template"),
+                Some(&path.to_string_lossy().to_variant()),
+            );
+            section.append_item(&item);
+        }
+        items.append_section(None, &section);
+    }
+    menu.append_submenu(Some(&tr!("New")), &items);
+    menu
+}
+
+/// "View ▸" and "Sort by ▸" for the menu of the folder background.
+fn view_menu() -> gio::Menu {
+    let menu = gio::Menu::new();
+    let view = gio::Menu::new();
+    view.append(Some(&tr!("Grid")), Some("win.view::grid"));
+    view.append(Some(&tr!("List")), Some("win.view::list"));
+    let hidden = gio::Menu::new();
+    hidden.append(Some(&tr!("Show hidden files")), Some("win.show-hidden"));
+    view.append_section(None, &hidden);
+    menu.append_submenu(Some(&tr!("View")), &view);
+    menu.append_submenu(Some(&tr!("Sort by")), &sort_menu());
+    menu
+}
+
+/// Sort keys and order (also in the main menu).
+pub fn sort_menu() -> gio::Menu {
+    let sort = gio::Menu::new();
+    for (label, key) in [(tr!("Name"), "name"), (tr!("Size"), "size"), (tr!("Type"), "type"), (tr!("Modified"), "modified")] {
+        sort.append(Some(&label), Some(&format!("win.sort::{key}")));
+    }
+    let order = gio::Menu::new();
+    order.append(Some(&tr!("Descending")), Some("win.sort-descending"));
+    order.append(Some(&tr!("Folders first")), Some("win.folders-first"));
+    sort.append_section(None, &order);
+    sort
+}
 
 fn scrolled(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
     gtk::ScrolledWindow::builder()
@@ -1048,7 +1135,7 @@ fn found_info(found: &Found) -> gio::FileInfo {
     } else {
         gio::content_type_guess(Some(&found.path), None).0
     };
-    info.set_name(&found.path.file_name().unwrap_or_default());
+    info.set_name(found.path.file_name().unwrap_or_default());
     info.set_display_name(&name);
     info.set_file_type(if found.dir {
         gio::FileType::Directory
@@ -1276,18 +1363,20 @@ fn text_factory(pane: Weak<Pane>, text: fn(&gio::FileInfo) -> String, end: bool)
 }
 
 fn add_columns(list: &gtk::ColumnView, pane: &Weak<Pane>, settings: &Shared) {
-    let name = gtk::ColumnViewColumn::new(Some("Name"), Some(name_factory(pane.clone(), settings.clone())));
+    let name = gtk::ColumnViewColumn::new(Some(&tr!("Name")), Some(name_factory(pane.clone(), settings.clone())));
     name.set_id(Some("name"));
     name.set_expand(true);
     name.set_resizable(true);
     list.append_column(&name);
-    let columns: [(&str, fn(&gio::FileInfo) -> String, bool, i32); 3] = [
-        ("Größe", item::size_text, true, 90),
-        ("Typ", item::type_text, false, 150),
-        ("Geändert", |info| item::date_text(item::modified(info)), false, 150),
+    // Title, text of a cell, aligned to the end, width.
+    type Column = (String, fn(&gio::FileInfo) -> String, bool, i32);
+    let columns: [Column; 3] = [
+        (tr!("Size"), item::size_text, true, 90),
+        (tr!("Type"), item::type_text, false, 150),
+        (tr!("Modified"), |info| item::date_text(item::modified(info)), false, 150),
     ];
     for (title, text, end, width) in columns {
-        let column = gtk::ColumnViewColumn::new(Some(title), Some(text_factory(pane.clone(), text, end)));
+        let column = gtk::ColumnViewColumn::new(Some(&title), Some(text_factory(pane.clone(), text, end)));
         column.set_resizable(true);
         column.set_fixed_width(width);
         list.append_column(&column);

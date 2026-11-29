@@ -8,6 +8,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use aco_common::tr;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
@@ -100,15 +101,15 @@ fn list() -> gtk::ListBox {
 impl Sidebar {
     pub fn new(open: impl Fn(gio::File) + 'static) -> Rc<Self> {
         let (places, bookmarks, devices, network) = (list(), list(), list(), list());
-        let (bookmarks_title, devices_title) = (section("Lesezeichen"), section("Laufwerke"));
+        let (bookmarks_title, devices_title) = (section(&tr!("Bookmarks")), section(&tr!("Drives")));
         let content = gtk::Box::new(gtk::Orientation::Vertical, 4);
-        content.append(&section("Orte"));
+        content.append(&section(&tr!("Places")));
         content.append(&places);
         content.append(&bookmarks_title);
         content.append(&bookmarks);
         content.append(&devices_title);
         content.append(&devices);
-        content.append(&section("Netzwerk"));
+        content.append(&section(&tr!("Network")));
         content.append(&network);
         let root = gtk::ScrolledWindow::builder()
             .css_classes(["aco-rail"])
@@ -205,7 +206,7 @@ impl Sidebar {
         self.row(
             &self.places,
             &themed("user-home-symbolic"),
-            "Persönlicher Ordner",
+            &tr!("Home"),
             Some(&home.display().to_string()),
             Target::File(gio::File::for_path(&home)),
         );
@@ -231,12 +232,12 @@ impl Sidebar {
         let schemes = gio::Vfs::default().supported_uri_schemes();
         let supports = |scheme: &str| schemes.iter().any(|s| s == scheme);
         if supports("recent") {
-            self.row(&self.places, &themed("document-open-recent-symbolic"), "Zuletzt verwendet", None, Target::File(gio::File::for_uri("recent:///")));
+            self.row(&self.places, &themed("document-open-recent-symbolic"), &tr!("Recent"), None, Target::File(gio::File::for_uri("recent:///")));
         }
         if supports("trash") {
-            self.row(&self.places, &themed("user-trash-symbolic"), "Papierkorb", None, Target::File(gio::File::for_uri("trash:///")));
+            self.row(&self.places, &themed("user-trash-symbolic"), &tr!("Trash"), None, Target::File(gio::File::for_uri("trash:///")));
         }
-        self.row(&self.places, &themed("drive-harddisk-symbolic"), "Rechner", Some("/"), Target::File(gio::File::for_path("/")));
+        self.row(&self.places, &themed("drive-harddisk-symbolic"), &tr!("Computer"), Some("/"), Target::File(gio::File::for_path("/")));
     }
 
     fn fill_bookmarks(self: &Rc<Self>) {
@@ -257,7 +258,7 @@ impl Sidebar {
                 gio::ThemedIcon::new("folder-remote-symbolic").upcast()
             };
             let content = self.row(&self.bookmarks, &icon, &label, Some(&file.parse_name()), Target::File(file));
-            let remove = aco_common::icon_button("list-remove-symbolic", "Lesezeichen entfernen");
+            let remove = aco_common::icon_button("list-remove-symbolic", &tr!("Remove bookmark"));
             remove.add_css_class("flat");
             remove.add_css_class("sidebar-button");
             remove.connect_clicked(move |_| remove_bookmark(&uri));
@@ -275,7 +276,7 @@ impl Sidebar {
             let root = mount.root();
             let content = self.row(&self.devices, &mount.symbolic_icon(), &mount.name(), Some(&root.parse_name()), Target::File(root));
             if mount.can_eject() || mount.can_unmount() {
-                let eject = aco_common::icon_button("media-eject-symbolic", "Auswerfen");
+                let eject = aco_common::icon_button("media-eject-symbolic", &tr!("Eject"));
                 eject.add_css_class("flat");
                 eject.add_css_class("sidebar-button");
                 let window = self.root.clone();
@@ -301,7 +302,7 @@ impl Sidebar {
             self.row(
                 &self.network,
                 &gio::ThemedIcon::new("network-workgroup-symbolic").upcast(),
-                "Netzwerk durchsuchen",
+                &tr!("Browse the network"),
                 None,
                 Target::File(gio::File::for_uri("network:///")),
             );
@@ -309,8 +310,8 @@ impl Sidebar {
         self.row(
             &self.network,
             &gio::ThemedIcon::new("network-server-symbolic").upcast(),
-            "Mit Server verbinden …",
-            Some("smb://, sftp://, ftp://, dav:// (Strg+Umschalt+K)"),
+            &tr!("Connect to server …"),
+            Some(&tr!("smb://, sftp://, ftp://, dav:// (Ctrl+Shift+K)")),
             Target::Connect,
         );
     }
@@ -372,7 +373,7 @@ fn unmount(mount: &gio::Mount, widget: &gtk::ScrolledWindow) {
     let operation = gtk::MountOperation::new(window.as_ref());
     let widget = widget.clone();
     let done = move |result: Result<(), glib::Error>| match result {
-        Ok(()) => aco_common::toast(&widget, "Kann sicher entfernt werden"),
+        Ok(()) => aco_common::toast(&widget, &tr!("Can be removed safely")),
         Err(err) => aco_common::toast(&widget, err.message()),
     };
     if mount.can_eject() {
