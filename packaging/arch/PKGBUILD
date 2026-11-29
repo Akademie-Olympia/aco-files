@@ -1,8 +1,8 @@
 # Native app: built from source with cargo, following the Arch Rust package guidelines.
 pkgname=aco-arch-dotfiles-files
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
-pkgdesc='ACO Dateien: file manager with tabs, search, network shares and previews (Rust, GTK 4)'
+pkgdesc='ACO Files: file manager with tabs, search, archives, network shares and previews (Rust, GTK 4)'
 arch=('x86_64' 'aarch64')
 url='https://github.com/Akademie-Olympia/aco-files'
 license=('MIT')
